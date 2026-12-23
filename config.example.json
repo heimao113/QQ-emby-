@@ -1,0 +1,37 @@
+{
+  "site_name": "我的 Emby 面板",
+  "admin_username": "admin",
+  "emby_api_base": "http://emby:8096",
+  "emby_public_base": "https://emby.example.com",
+  "emby_api_key": "在这里填 Emby 后台的 API Key",
+  "emby_template_user_id": "注册新用户时复制权限的模板用户 Id",
+  "lines": [
+    {"name": "直连", "url": "https://emby.example.com"},
+    {"name": "备用线路", "url": "https://emby2.example.com"}
+  ],
+  "moontv_url": "",
+  "moontv_desc": "",
+  "register_enabled": true,
+  "bind_secret": "用 python -c \"import secrets;print(secrets.token_hex(32))\" 生成",
+  "demo": false,
+  "secret": "用 python -c \"import secrets;print(secrets.token_hex(32))\" 生成",
+  "coin_api_url": "",
+  "coin_api_secret": "",
+  "remote_emby": {
+    "host": "https://remote-emby.example.com",
+    "username": "账号",
+    "password": "密码",
+    "target": "recommend",
+    "proxy": "",
+    "stream_host_rewrite": {}
+  },
+  "cd2": {
+    "user": "",
+    "password": ""
+  },
+  "dl_concurrency": 3,
+  "lines_notice": "站点公告（支持简单 Markdown，可留空）",
+  "onebot_http_url": "http://snowluma:3000",
+  "onebot_access_token": "QQ 网关（OneBot v11）的 HTTP 访问令牌",
+  "qq_group_id": 100000000
+}

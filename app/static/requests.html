@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8C%B8%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="/common.css?v=7">
+<script src="/wallpaper.js?v=5"></script>
+<script src="/nav.js?v=7"></script>
+<title>求片 · HEIMAOのEMBY</title>
+</head>
+<body data-page="requests">
+<div id="sidebar"></div>
+<div class="main">
+<h1 class="page-title">🎬 求片</h1>
+<div class="card" id="rq-login">
+  <div class="sec-title"><h2 style="font-size:15px">登录后求片</h2></div>
+  <p class="sub" style="font-size:12.5px">求片需要登录面板账号。你在 QQ 群里 @机器人 发的求片会出现在这里（同一个 QQ 号绑定到面板账号后）。</p>
+  <a class="btn btn-pink" href="/login" style="margin-top:12px">去登录</a>
+</div>
+<div id="rq-area" style="display:none">
+  <div class="card">
+    <div class="sec-title"><h2 style="font-size:15px">提交求片</h2><span class="sub">媒体库已收录会自动标为完成</span></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <input id="rq-title" placeholder="片名（想看什么）" style="flex:2;min-width:180px" autocomplete="off">
+      <input id="rq-year" placeholder="年份" style="width:100px" autocomplete="off">
+      <select id="rq-kind" style="width:100px"><option>剧集</option><option>电影</option><option>动画</option></select>
+      <input id="rq-note" placeholder="备注（可选）" style="flex:1;min-width:140px" autocomplete="off">
+      <button class="btn btn-pink" id="rq-btn">提交求片</button>
+    </div>
+    <div class="err" id="rq-err"></div>
+  </div>
+  <div class="card" style="margin-top:18px">
+    <div class="sec-title"><h2 style="font-size:15px">我的求片记录</h2><span class="sub">入库后自动标记完成</span>
+      <button class="btn btn-ghost" id="rq-refresh" style="margin-left:auto">刷新</button></div>
+    <div id="rq-list"><div class="loading">加载中…</div></div>
+  </div>
+</div>
+</div>
+<script>
+(async()=>{
+  const me=await window.jget('/api/me');
+  const area=document.getElementById('rq-area'), login=document.getElementById('rq-login');
+  if(!me.success||!me.data){ area.style.display='none'; login.style.display='block'; return; }
+  login.style.display='none'; area.style.display='block';
+
+  const RQ_BADGE = s => s==='completed' ? '<span class="badge badge-on">已完成</span>'
+    : s==='rejected' ? '<span class="badge badge-off">已拒绝</span>'
+    : '<span class="badge" style="background:rgba(192,138,46,.18);color:var(--warn)">待处理</span>';
+  const loadRequests=async()=>{
+    const box=document.getElementById('rq-list');
+    try{
+      const r=await window.jget('/api/me/requests');
+      const rows=r.data||[];
+      box.innerHTML = rows.length ? rows.map(x=>`<div style="display:flex;align-items:flex-start;gap:8px;padding:7px 4px;border-bottom:1px solid #ffffff0d">
+        <span style="flex:1;min-width:0;font-size:13px;font-weight:600">
+          ${window.esc(x.title)}${x.year?' <span style="color:var(--sub);font-size:11px">('+window.esc(x.year)+')</span>':''}
+          ${x.note?`<div class="sub" style="font-size:11px;font-weight:400">${window.esc(x.note)}</div>`:''}
+          ${x.status==='completed'&&x.matched?`<div class="sub" style="font-size:11px;font-weight:400">→ ${window.esc(x.matched)}</div>`:''}
+          ${x.admin_note?`<div class="sub" style="font-size:11px;font-weight:400;color:var(--warn)">💬 ${window.esc(x.admin_note)}</div>`:''}
+        </span>
+        ${RQ_BADGE(x.status)}</div>`).join('') : '<div class="loading">还没有求片记录</div>';
+    }catch(e){ box.innerHTML='<div class="loading">加载失败</div>'; }
+  };
+  document.getElementById('rq-btn').onclick=async()=>{
+    const errEl=document.getElementById('rq-err'), b=document.getElementById('rq-btn');
+    const title=document.getElementById('rq-title').value.trim();
+    errEl.textContent=''; errEl.style.color='';
+    if(!title){ errEl.textContent='请填写片名'; return; }
+    b.disabled=true; b.textContent='提交中…';
+    try{
+      const r=await fetch('/api/me/requests',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({title,year:document.getElementById('rq-year').value.trim(),
+          kind:document.getElementById('rq-kind').value,note:document.getElementById('rq-note').value.trim()})});
+      const d=await r.json();
+      if(d.success){
+        errEl.style.color='var(--ok)'; errEl.textContent='✓ '+d.message;
+        document.getElementById('rq-title').value='';
+        document.getElementById('rq-year').value='';
+        document.getElementById('rq-note').value='';
+        loadRequests();
+      } else errEl.textContent=d.message||'提交失败';
+    }catch(e){ errEl.textContent='网络错误，请重试'; }
+    b.disabled=false; b.textContent='提交求片';
+  };
+  document.getElementById('rq-refresh').onclick=loadRequests;
+  await loadRequests();
+  setInterval(loadRequests, 60000);
+})();
+</script>
+</body>
+</html>

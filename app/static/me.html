@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8C%B8%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="/common.css?v=7">
+<script src="/wallpaper.js?v=5"></script>
+<script src="/nav.js?v=7"></script>
+<title>用户 · HEIMAOのEMBY</title>
+</head>
+<body data-page="me">
+<div id="sidebar"></div>
+<div class="main">
+<h1 class="page-title">👤 用户</h1>
+<div class="card" id="login-card">
+  <div class="sec-title"><h2 style="font-size:15px">登录</h2></div>
+  <label>用户名</label><input id="username" autocomplete="username">
+  <label>密码</label><input id="password" type="password" autocomplete="current-password">
+  <div class="err" id="err"></div>
+  <button class="btn btn-pink" style="margin-top:14px;width:100%;justify-content:center" id="login-btn">登 录</button>
+  <p style="font-size:12px;color:var(--sub);margin-top:10px">还没有账号？<a href="/register">去注册</a></p>
+</div>
+<div id="me-area" style="display:none">
+  <div style="display:flex;gap:16px;flex-wrap:wrap">
+    <div class="chip" style="flex:1;min-width:220px">
+      <div class="sec-title"><h2 style="font-size:15px">💰 我的金币</h2><span class="sub">QQ 签到系统</span></div>
+      <div style="font-size:30px;font-weight:900" id="coins">-</div>
+      <div style="font-size:11.5px;color:var(--sub)" id="coins-sub"></div>
+    </div>
+    <div class="chip" style="flex:1;min-width:220px">
+      <div class="sec-title"><h2 style="font-size:15px">📺 Emby 绑定</h2></div>
+      <div id="emby-bind-state"></div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:18px">
+    <div class="sec-title"><h2 style="font-size:15px">📊 我的观看</h2><span class="sub" id="watch-sub">来自 Emby</span></div>
+    <div id="watch-stats"><div class="loading">加载中…</div></div>
+  </div>
+  <div class="card" style="margin-top:18px">
+    <div class="sec-title"><h2 style="font-size:15px">🎬 求片</h2><span class="sub">想看什么？去求片页提交，入库后会自动通知你</span>
+      <a class="btn btn-ghost" href="/requests.html" style="margin-left:auto">去求片 →</a></div>
+  </div>
+  <div class="card" style="margin-top:18px">
+    <div class="sec-title"><h2 style="font-size:15px">🔒 修改密码</h2><span class="sub">面板与 Emby 同步修改</span></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <input id="pw-old" type="password" placeholder="当前密码" autocomplete="current-password" style="flex:1;min-width:150px">
+      <input id="pw-new" type="password" placeholder="新密码（至少 8 位）" autocomplete="new-password" style="flex:1;min-width:150px">
+      <input id="pw-new2" type="password" placeholder="确认新密码" autocomplete="new-password" style="flex:1;min-width:150px">
+    </div>
+    <div class="err" id="pw-err"></div>
+    <button class="btn btn-pink" id="pw-btn" style="margin-top:8px">保存新密码</button>
+  </div>
+</div>
+</div>
+<script>
+let ME=null;
+async function doLogin(){
+  const b=document.getElementById('login-btn'), err=document.getElementById('err');
+  const u=document.getElementById('username'), p=document.getElementById('password');
+  if(!u.value.trim()||!p.value){ err.textContent='请输入用户名和密码'; return; }
+  b.disabled=true; b.textContent='登录中…'; err.textContent='';
+  try{
+    const r=await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({username:u.value.trim(),password:p.value})});
+    const d=await r.json();
+    if(d.success){ location.reload(); return; }
+    err.textContent=d.message||'登录失败';
+  }catch(e){ err.textContent='网络错误，请重试'; }
+  b.disabled=false; b.textContent='登 录';
+}
+document.getElementById('login-btn').onclick=doLogin;
+document.getElementById('password').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin()});
+document.getElementById('username').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin()});
+(async()=>{
+  try{
+    const me=await window.jget('/api/me');
+    if(!me.success||!me.data){ document.getElementById('login-card').style.display='block'; return; }
+    ME=me.data;
+    document.getElementById('login-card').style.display='none';
+    document.getElementById('me-area').style.display='block';
+    loadBind(); loadCoins(); loadWatch(); loadTraffic();
+  }catch(e){
+    document.getElementById('err').textContent='加载失败，请刷新重试';
+  }
+})();
+function loadBind(){
+  const el=document.getElementById('emby-bind-state');
+  if(ME.emby_bound) el.innerHTML=
+    `<div style="font-size:15px;font-weight:900;margin-bottom:3px">✅ ${window.esc(ME.emby_username||ME.username)}</div>
+     <div style="font-size:11.5px;color:var(--sub);margin-bottom:8px">已绑定 Emby，观看数据实时同步</div>
+     <button class="btn btn-danger" id="unbind-btn">解绑 Emby</button>`;
+  else el.innerHTML=
+    `<div style="font-size:15px;font-weight:900;color:var(--sub);margin-bottom:3px">❌ 未绑定</div>
+     <div style="font-size:11.5px;color:var(--sub)">还没有关联 Emby 账号，<a href="/register">注册 Emby</a> 后自动绑定</div>`;
+  const ub=document.getElementById('unbind-btn');
+  if(ub) ub.onclick=async()=>{
+    if(!confirm('解绑后将看不到观看数据，确定解绑吗？（Emby 账号本身不受影响）')) return;
+    ub.disabled=true;
+    const r=await fetch('/api/me/unbind-emby',{method:'POST'});
+    const d=await r.json();
+    if(d.success){ ME.emby_bound=false; ME.emby_username=''; loadBind(); loadWatch(); }
+    else { alert(d.message||'解绑失败'); ub.disabled=false; }
+  };
+}
+async function loadCoins(){
+  const r=await window.jget('/api/coins');
+  const d=r.data||{};
+  document.getElementById('coins').textContent=d.coins??'—';
+  document.getElementById('coins-sub').textContent=d.bot_bound?('绑定 QQ：'+(ME.qq||'')):'未绑定 QQ';
+}
+let TRAFFIC={today:null,week:null,month:null};
+function fmtBytes(b){
+  if(b==null||isNaN(b)) return '—';
+  if(b>=1024**3) return (b/1024**3).toFixed(2)+' GB';
+  if(b>=1024**2) return (b/1024**2).toFixed(1)+' MB';
+  if(b>=1024) return (b/1024).toFixed(0)+' KB';
+  return b+' B';
+}
+async function loadTraffic(){
+  try{
+    const r=await window.jget('/api/me/traffic');
+    const d=r.data||{};
+    if(d.bound){ TRAFFIC.today=d.today||0; TRAFFIC.week=d.week||0; TRAFFIC.month=d.month||0; TRAFFIC.speed=d.speed||0; }
+  }catch(e){}
+  const sub=document.getElementById('watch-sub');
+  if(sub && TRAFFIC.today!=null){
+    let txt = `今日 ${fmtBytes(TRAFFIC.today)} · 本周 ${fmtBytes(TRAFFIC.week)}`;
+    if(TRAFFIC.month!=null) txt += ` · 近30天 ${fmtBytes(TRAFFIC.month)}`;
+    if(TRAFFIC.speed) txt += ` · 当前 ${(TRAFFIC.speed/1048576).toFixed(1)} MB/s`;
+    sub.textContent = txt;
+  }
+}
+async function loadWatch(){
+  const box=document.getElementById('watch-stats');
+  const r=await window.jget('/api/me/watch-stats');
+  const d=r.data||{};
+  if(!d.bound){ box.innerHTML='<div class="loading">尚未绑定 Emby 账号</div>'; return; }
+  if(d.error){ box.innerHTML='<div class="loading">Emby 暂不可用</div>'; return; }
+  loadTraffic();
+  const card=i=>`<div class="media"><img src="${window.esc(i.cover)}" loading="lazy" onerror="this.style.opacity=.15">
+     <div class="cap">${window.esc(i.name)}</div><div class="yr">${window.esc(((i.ep||'')+(i.date?' · '+i.date:''))||'')}</div></div>`;
+  const recent=(d.recent||[]).filter(x=>x&&x.name);
+  box.innerHTML=`<div class="chip" style="margin-bottom:14px">累计看过 <b style="color:var(--pink)">${d.total_played??0}</b> 条内容</div>
+   ${recent.length?'<div class="sec-title"><h2 style="font-size:13px">🕐 最近观看</h2><span class="sub">最近看过的 5 部 · 相同番剧只显示最新一条</span></div><div class="grid-media">'+recent.map(card).join('')+'</div>':'<div class="loading">暂无观看记录</div>'}`;
+}
+document.getElementById('pw-btn').onclick=async()=>{
+  const errEl=document.getElementById('pw-err'), b=document.getElementById('pw-btn');
+  const o=document.getElementById('pw-old').value, n=document.getElementById('pw-new').value,
+        n2=document.getElementById('pw-new2').value;
+  errEl.textContent='';
+  if(!o||!n){ errEl.textContent='请填写当前密码和新密码'; return; }
+  if(n.length<8){ errEl.textContent='新密码至少 8 位'; return; }
+  if(n!==n2){ errEl.textContent='两次输入的新密码不一致'; return; }
+  b.disabled=true; b.textContent='保存中…';
+  try{
+    const r=await fetch('/api/me/password',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({old_password:o,new_password:n})});
+    const d=await r.json();
+    if(d.success){ errEl.textContent='✓ '+d.message;
+      document.getElementById('pw-old').value=document.getElementById('pw-new').value=document.getElementById('pw-new2').value='';
+    } else errEl.textContent=d.message||'修改失败';
+  }catch(e){ errEl.textContent='网络错误，请重试'; }
+  b.disabled=false; b.textContent='保存新密码';
+};
+</script>
+</body>
+</html>

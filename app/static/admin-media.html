@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8C%B8%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="/common.css?v=7">
+<script src="/wallpaper.js?v=5"></script>
+<script src="/nav.js?v=7"></script>
+<title>下载与云盘 · HEIMAOのEMBY</title>
+</head>
+<body data-page="admin-media">
+<div id="sidebar"></div>
+<div class="main">
+<h1 class="page-title">📥 下载与云盘</h1>
+
+<div class="card">
+  <div class="sec-title"><h2 style="font-size:15px">Emby 资源下载器</h2><span class="sub" id="dl-state">未连接</span>
+    <button class="btn btn-pink" id="dl-connect" style="margin-left:auto">保存并连接</button>
+    <button class="btn btn-ghost" id="dl-clear-all" style="display:none">🧹 清空失败</button>
+    <button class="btn btn-ghost" id="dl-retry-all" style="display:none">↻ 重试全部失败</button></div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap">
+    <input id="dl-host" placeholder="https://远程服务器地址" style="flex:2;min-width:200px">
+    <input id="dl-user" placeholder="用户名" autocomplete="off" style="flex:1;min-width:110px">
+    <input id="dl-pass" type="password" placeholder="密码" autocomplete="off" style="flex:1;min-width:110px">
+  </div>
+  <div style="display:flex;gap:10px;margin-top:10px;align-items:center;flex-wrap:wrap">
+    <span class="sub" style="font-size:12px;white-space:nowrap">保存到</span>
+    <select id="dl-target" style="min-width:130px">
+      <option value="recommend">推荐库</option>
+      <option value="anime">动漫新番</option>
+      <option value="movie">剧场版</option>
+    </select>
+    <input id="dl-keyword" placeholder="搜索远程服务器的剧集/电影…（结果可勾选批量下载）" style="flex:1;min-width:200px" autocomplete="off">
+    <button class="btn btn-ghost" id="dl-search">搜索</button>
+  </div>
+  <div id="dl-results" style="margin-top:10px"></div>
+  <div id="dl-eps"></div>
+  <div id="dl-progress" style="margin-top:12px"></div>
+</div>
+
+<!-- 115 导入卡片（已隐藏，MP 自带 115 存储功能；需要时去掉下一行的 hidden 包裹即可恢复） -->
+<div style="display:none">
+<h1 class="page-title" style="margin-top:26px">☁️ 115 云盘导入</h1>
+<div class="card">
+  <div class="sec-title"><h2 style="font-size:15px">经 CD2 从 115 导入到媒体库</h2><span class="sub" id="cd2-state"></span>
+    <button class="btn btn-pink" id="cd2-save" style="margin-left:auto">保存账号</button></div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap">
+    <input id="cd2-user" placeholder="CD2 登录账号" autocomplete="off" style="flex:1;min-width:140px">
+    <input id="cd2-pass" type="password" placeholder="CD2 登录密码" autocomplete="off" style="flex:1;min-width:140px">
+  </div>
+  <div style="margin-top:10px"><span class="sub">位置：</span><b id="cd2-crumbs" style="font-size:12px">115 根目录</b></div>
+  <div id="cd2-list" style="margin-top:8px"><div class="loading">填写账号后浏览</div></div>
+  <div id="cd2-import-form" style="display:none;margin-top:12px">
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+      <span class="sub">导入「<b id="cd2-folder-name"></b>」为：</span>
+      <input id="cd2-series" placeholder="剧名（默认=文件夹名）" style="flex:1;min-width:150px">
+      <span class="sub">第</span><input id="cd2-season" type="number" min="0" value="1" style="width:64px"><span class="sub">季</span>
+      <button class="btn btn-pink" id="cd2-import">开始导入</button>
+    </div>
+    <div class="sub" style="margin-top:6px">文件名里带 SxxEyy 的会按文件名的季集号归位，否则按上面填的季数顺序编号</div>
+  </div>
+</div>
+</div>
+</div>
+<script>
+(async()=>{
+  const me=await window.jget('/api/me');
+  if(!me.success||!me.data){ location.replace('/login'); return; }
+  if(!me.data.is_admin){ location.replace('/'); return; }
+  const esc=window.esc;
+  const $id = i => document.getElementById(i);
+  const fmtSize = b => !b ? '—' : b>=1073741824 ? (b/1073741824).toFixed(2)+' GB' : b>=1048576 ? (b/1048576).toFixed(1)+' MB' : (b/1024).toFixed(0)+' KB';
+  const fmtSpeed = b => !b ? '—' : b>=1048576 ? (b/1048576).toFixed(1)+' MB/s' : (b/1024).toFixed(0)+' KB/s';
+  const fmtTime = s => {
+    if(s==null) return '—';
+    if(s<60) return s+' 秒';
+    if(s<3600) return Math.floor(s/60)+' 分 '+String(s%60).padStart(2,'0')+' 秒';
+    return Math.floor(s/3600)+' 时 '+String(Math.floor(s%3600/60)).padStart(2,'0')+' 分';
+  };
+  const dlPicked = new Map();   // 跨多次搜索保留勾选：id -> 搜索结果条目
+
+  // ---------- Emby 资源下载器 ----------
+  const loadDlConfig = async()=>{
+    try{
+      const r = await window.jget('/api/admin/remote/config');
+      const d = r.data||{};
+      $id('dl-host').value=d.host||''; $id('dl-user').value=d.username||'';
+      $id('dl-pass').value=d.password||'';
+      if(d.target) $id('dl-target').value=d.target;
+    }catch(e){}
+  };
+  const connect = async()=>{
+    const b=$id('dl-connect'); b.disabled=true; b.textContent='连接中…';
+    $id('dl-state').textContent='连接中…';
+    try{
+      const c=await fetch('/api/admin/remote/config',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({host:$id('dl-host').value.trim(),username:$id('dl-user').value.trim(),
+          password:$id('dl-pass').value,target:$id('dl-target').value})});
+      const cd=await c.json();
+      if(!cd.success){ $id('dl-state').textContent=cd.message||'保存失败'; b.disabled=false; b.textContent='保存并连接'; return; }
+      const r=await fetch('/api/admin/remote/connect',{method:'POST'}); const d=await r.json();
+      $id('dl-state').textContent = d.success ? ('✓ 已连接（'+(d.data?.user||'')+'）') : (d.message||'连接失败');
+    }catch(e){ $id('dl-state').textContent='连接失败'; }
+    b.disabled=false; b.textContent='保存并连接';
+  };
+  $id('dl-connect').onclick=connect;
+  const dlBatchGo = async()=>{
+    const picks=[...dlPicked.values()];
+    if(!picks.length){ alert('先勾选要下载的条目'); return; }
+    const b=$id('dl-pick-go'); b.disabled=true;
+    let all=[];
+    try{
+      for(let i=0;i<picks.length;i++){
+        b.textContent=`获取分集 ${i+1}/${picks.length}…`;
+        const r=await window.jget('/api/admin/remote/episodes?itemId='+encodeURIComponent(picks[i].id));
+        if(!r.success) throw new Error((picks[i].name||'')+'：'+(r.message||'获取分集失败'));
+        all=all.concat(r.data||[]);
+      }
+      if(!all.length) throw new Error('没有可下载的分集');
+      const targetSel=$id('dl-target');
+      const targetName=targetSel.options[targetSel.selectedIndex]?.textContent||'';
+      if(all.length>1){
+        const total=all.reduce((s,e)=>s+(e.size||0),0);
+        if(!confirm(`已选 ${picks.length} 个条目，共 ${all.length} 个文件（${fmtSize(total)}）\n保存到：${targetName}\n确定加入下载队列？`)) return;
+      }
+      let queued=0;
+      for(let i=0;i<all.length;i+=100){
+        b.textContent=`加入队列 ${Math.min(i+100,all.length)}/${all.length}…`;
+        const r=await fetch('/api/admin/remote/download',{method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({items:all.slice(i,i+100),library:$id('dl-target').value})});
+        const d=await r.json();
+        if(!d.success) throw new Error(d.message||'加入队列失败');
+        queued+=(d.data?.tasks||[]).length;
+      }
+      dlPicked.clear();
+      document.querySelectorAll('#dl-results .dl-pick').forEach(x=>x.checked=false);
+      if($id('dl-pick-count')) $id('dl-pick-count').textContent='已选 0 个条目';
+      alert(`已加入下载队列：${queued} 个文件（${targetName}）`);
+      pollProgress();
+    }catch(e){
+      alert(e.message||'批量下载失败');
+    }finally{
+      b.disabled=false; b.textContent='⬇ 下载选中';
+    }
+  };
+  const searchDl = async()=>{
+    const kw=$id('dl-keyword').value.trim();
+    if(!kw){ alert('输入搜索关键词'); return; }
+    $id('dl-results').innerHTML='<div class="loading">搜索中…</div>'; $id('dl-eps').innerHTML='';
+    try{
+      const r=await window.jget('/api/admin/remote/search?keyword='+encodeURIComponent(kw));
+      const items=r.data||[];
+      $id('dl-results').innerHTML =
+        `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:2px 4px 8px">
+           <button class="btn btn-pink" id="dl-pick-go" style="padding:4px 16px;font-size:11px">⬇ 下载选中</button>
+           <button class="btn btn-ghost" id="dl-pick-all" style="padding:4px 12px;font-size:11px">全选本页</button>
+           <button class="btn btn-ghost" id="dl-pick-clear" style="padding:4px 12px;font-size:11px">清空选择</button>
+           <span class="sub" id="dl-pick-count"></span>
+           <span class="sub" style="font-size:11px">勾选会保留，可多次搜索后一起下载</span>
+         </div>` +
+        (items.length ? items.map(i=>
+          `<div style="display:flex;align-items:center;gap:8px;padding:7px 4px;border-bottom:1px solid #ffffff0d">
+            <input type="checkbox" class="dl-pick" data-id="${i.id}" style="width:auto">
+            <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:600">
+              ${esc(i.name)}${i.year?' ('+i.year+')':''} <span style="color:var(--sub);font-size:11px">${i.type==='Movie'?'电影':'剧集'}</span></span>
+            <button class="btn btn-ghost dl-open" data-id="${i.id}" style="padding:4px 12px;font-size:11px">${i.type==='Movie'?'查看':'查看分集'}</button>
+          </div>`).join('') : '<div class="loading">没有搜索到内容</div>');
+      const pickBoxes=[...document.querySelectorAll('#dl-results .dl-pick')];
+      const updPick=()=>{ $id('dl-pick-count').textContent=`已选 ${dlPicked.size} 个条目`; };
+      pickBoxes.forEach(b=>{
+        b.checked = dlPicked.has(b.dataset.id);
+        b.onchange=()=>{
+          const it = items.find(x=>x.id===b.dataset.id);
+          if(b.checked && it) dlPicked.set(b.dataset.id,it); else dlPicked.delete(b.dataset.id);
+          updPick();
+        };
+      });
+      updPick();
+      $id('dl-pick-all').onclick=()=>{ items.forEach(i=>dlPicked.set(i.id,i)); pickBoxes.forEach(b=>b.checked=true); updPick(); };
+      $id('dl-pick-clear').onclick=()=>{ dlPicked.clear(); pickBoxes.forEach(b=>b.checked=false); updPick(); };
+      $id('dl-pick-go').onclick=()=>dlBatchGo();
+      document.querySelectorAll('#dl-results .dl-open').forEach(b=>b.onclick=async()=>{
+        $id('dl-eps').innerHTML='<div class="loading">获取分集中…</div>';
+        const r2=await window.jget('/api/admin/remote/episodes?itemId='+b.dataset.id);
+        const eps=r2.data||[];
+        if(!eps.length){ $id('dl-eps').innerHTML='<div class="loading">没有可下载的分集</div>'; return; }
+        $id('dl-eps').innerHTML =
+          `<div style="display:flex;gap:8px;margin:6px 0;align-items:center">
+             <button class="btn btn-ghost" id="dl-all" style="padding:4px 12px;font-size:11px">全选</button>
+             <button class="btn btn-pink" id="dl-go" style="padding:4px 16px;font-size:11px">下载选中</button>
+             <span class="sub" id="dl-count"></span></div>` +
+          eps.map((e,idx)=>`<label style="display:flex;align-items:center;gap:8px;padding:5px 4px;border-bottom:1px solid #ffffff0d;cursor:pointer">
+            <input type="checkbox" data-idx="${idx}" style="width:auto">
+            <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px">
+              ${e.is_movie ? '🎬 电影' : `S${String(e.season).padStart(2,'0')}E${String(e.episode).padStart(2,'0')}`} · ${esc(e.name)}</span>
+            <span style="font-size:11px;color:var(--sub)">${fmtSize(e.size)}</span></label>`).join('');
+        const boxes=[...document.querySelectorAll('#dl-eps input[type=checkbox]')];
+        const upd=()=>{
+          const sel=eps.filter((e,idx)=>boxes[idx].checked);
+          document.getElementById('dl-go').dataset.items=JSON.stringify(sel);
+          document.getElementById('dl-count').textContent=`已选 ${sel.length} / ${eps.length}`; };
+        boxes.forEach(b=>b.onchange=upd);
+        document.getElementById('dl-all').onclick=()=>{ boxes.forEach(b=>b.checked=true); upd(); };
+        document.getElementById('dl-go').onclick=async()=>{
+          const items=JSON.parse(document.getElementById('dl-go').dataset.items||'[]');
+          if(!items.length){ alert('先勾选要下载的集'); return; }
+          const r3=await fetch('/api/admin/remote/download',{method:'POST',headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({items,library:$id('dl-target').value})});
+          const d3=await r3.json();
+          if(d3.success){ $id('dl-eps').innerHTML=''; pollProgress(); }
+          else alert(d3.message||'加入队列失败');
+        };
+      });
+    }catch(e){ $id('dl-results').innerHTML='<div class="loading">搜索失败</div>'; }
+  };
+  $id('dl-search').onclick=searchDl;
+  $id('dl-retry-all').onclick=async()=>{
+    const b=$id('dl-retry-all'); b.disabled=true; b.textContent='重试中…';
+    try{
+      const r=await fetch('/api/admin/remote/retry',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+      const d=await r.json();
+      if(!d.success) alert(d.message||'重试失败'); else pollProgress();
+    }catch(e){ alert('网络错误'); }
+    b.disabled=false;
+  };
+  $id('dl-keyword').addEventListener('keydown',e=>{ if(e.key==='Enter') searchDl(); });
+  loadDlConfig();
+
+  const dlRow = t => {
+    const pct = t.pct!=null ? t.pct : (t.total?Math.min(100,t.done/t.total*100):0);
+    const barColor = t.status==='error' ? 'var(--dead)' : t.status==='done' ? 'var(--ok)' : t.status==='queued' ? 'rgba(255,255,255,.25)' : 'linear-gradient(90deg,#f472a0,#7FA9FF)';
+    let right = '';
+    if(t.status==='downloading'){
+      right = `<span style="color:var(--blue,#5b8fc9);font-weight:800">${fmtSpeed(t.speed)}</span>
+               <span style="color:var(--sub)"> · 剩余 ${fmtTime(t.eta)}</span>`;
+    } else if(t.status==='done'){
+      right = `<span style="color:var(--ok);font-weight:800">✓ 完成</span><span style="color:var(--sub)"> · 用时 ${fmtTime(t.elapsed)}</span>`;
+    } else if(t.status==='error'){
+      right = `<span style="color:var(--dead);font-weight:800">✗ 失败</span>`;
+    } else {
+      right = `<span style="color:var(--sub)">排队中${t.queue_pos?' · 第 '+t.queue_pos+' 位':''}</span>`;
+    }
+    const sub = t.status==='error'
+      ? `<div style="display:flex;align-items:center;gap:8px;margin-top:3px">
+           <span style="font-size:11px;color:var(--dead);min-width:0;overflow:hidden;text-overflow:ellipsis">${esc(t.error||'')}</span>
+           <button class="btn btn-ghost dl-retry-one" data-id="${t.id}" style="padding:2px 10px;font-size:11px;flex:none">↻ 重试</button>
+           <button class="btn btn-ghost dl-del-one" data-id="${t.id}" style="padding:2px 10px;font-size:11px;flex:none">🗑 删除</button>
+         </div>`
+      : '';
+    return `<div style="margin:9px 0">
+      <div style="display:flex;justify-content:space-between;gap:10px;font-size:12.5px;font-weight:700;align-items:baseline">
+        <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(t.name)}</span>
+        <span style="white-space:nowrap;font-size:11.5px">${right}</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;margin-top:4px">
+        <div style="flex:1;height:6px;background:#ffffff14;border-radius:99px;overflow:hidden">
+          <div style="width:${pct.toFixed(1)}%;height:100%;background:${barColor};border-radius:99px;transition:width .6s ease"></div>
+        </div>
+        <span style="font-size:11px;color:var(--sub);font-variant-numeric:tabular-nums;white-space:nowrap">
+          ${pct.toFixed(0)}% · ${fmtSize(t.done)} / ${fmtSize(t.total)}
+        </span>
+      </div>${sub}</div>`;
+  };
+  let dlPolling=false;
+  const pollProgress=async()=>{
+    if(dlPolling) return; dlPolling=true;
+    try{
+      const r=await window.jget('/api/admin/remote/progress');
+      const d=r.data||{}; const all=d.tasks||[]; const s=d.summary||{};
+      const active=all.filter(t=>t.status==='queued'||t.status==='downloading');
+      const show=all.slice(-12).reverse();
+      let head='';
+      if(all.length){
+        head = `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:6px">
+          <span class="badge badge-on">下载中 ${s.downloading||0}</span>
+          <span class="badge" style="background:rgba(140,151,174,.18);color:var(--sub)">排队 ${s.queued||0}</span>
+          <span class="badge" style="background:rgba(46,139,110,.18);color:var(--ok)">完成 ${s.done||0}</span>
+          ${s.error?`<span class="badge badge-off">失败 ${s.error}</span>`:''}
+          <span style="margin-left:auto;font-size:12px;font-weight:800;color:var(--pink)">
+            ${s.total_speed?('总速度 '+fmtSpeed(s.total_speed)):''}
+            ${s.remaining_bytes?(' · 待下 '+fmtSize(s.remaining_bytes)):''}
+          </span></div>`;
+      }
+      $id('dl-progress').innerHTML = head + (show.map(dlRow).join('') || '');
+      const rb = $id('dl-retry-all');
+      if(rb){
+        rb.style.display = (s.error>0) ? '' : 'none';
+        rb.textContent = `↻ 重试全部失败 (${s.error||0})`;
+      }
+      const cb = $id('dl-clear-all');
+      if(cb){
+        cb.style.display = (s.error>0) ? '' : 'none';
+        cb.textContent = `🧹 清空失败 (${s.error||0})`;
+      }
+      document.querySelectorAll('.dl-retry-one').forEach(btn=>btn.onclick=async()=>{
+        btn.disabled = true;
+        await fetch('/api/admin/remote/retry',{method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({ids:[btn.dataset.id]})});
+        pollProgress();
+      });
+      document.querySelectorAll('.dl-del-one').forEach(btn=>btn.onclick=async()=>{
+        if(!confirm('删除这条失败记录？没下完的文件会一并清理。')) return;
+        btn.disabled = true;
+        const r = await fetch('/api/admin/remote/delete',{method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({ids:[btn.dataset.id]})});
+        const d = await r.json();
+        if(!d.success) alert(d.message||'删除失败');
+        pollProgress();
+      });
+      if(active.length) setTimeout(pollProgress, 1000);
+    }catch(e){}
+    dlPolling=false;
+  };
+  $id('dl-clear-all').onclick=async()=>{
+    if(!confirm('清空所有失败记录？没下完的文件会一并清理。')) return;
+    const b=$id('dl-clear-all'); b.disabled=true;
+    try{
+      const r=await fetch('/api/admin/remote/delete',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({failed:true})});
+      const d=await r.json();
+      if(!d.success) alert(d.message||'清空失败');
+    }catch(e){ alert('网络错误'); }
+    b.disabled=false;
+    pollProgress();
+  };
+  pollProgress();
+
+  // ---------- 115 云盘导入（CD2） ----------
+  const VIDEO_EXT_JS = /\.(mkv|mp4|avi|ts|m2ts|wmv|flv|mov|rmvb)$/i;
+  let cd2Path = "";
+  const loadCd2 = async(path="")=>{
+    cd2Path = path;
+    $id('cd2-crumbs').textContent = '115 根目录' + (path ? ' / ' + path.split('/').join(' / ') : '');
+    $id('cd2-list').innerHTML='<div class="loading">读取中…</div>';
+    $id('cd2-import-form').style.display='none';
+    try{
+      const r=await window.jget('/api/admin/cd2/browse?path='+encodeURIComponent(path));
+      if(!r.success){ $id('cd2-list').innerHTML='<div class="loading">'+esc(r.message||'读取失败')+'</div>'; return; }
+      const d=r.data||{entries:[]};
+      const dirs=d.entries.filter(e=>e.isdir);
+      const files=d.entries.filter(e=>!e.isdir);
+      let html = '<div style="display:flex;gap:8px;margin-bottom:6px;align-items:center;flex-wrap:wrap">'
+        + (path?'<button class="btn btn-ghost" id="cd2-up" style="padding:4px 12px;font-size:11px">⬆ 上一级</button>':'')
+        + '<button class="btn btn-pink" id="cd2-allfolder" style="padding:4px 12px;font-size:11px">📥 导入此文件夹全部视频</button>'
+        + (files.length?'<button class="btn btn-ghost" id="cd2-all" style="padding:4px 12px;font-size:11px">全选</button><button class="btn btn-pink" id="dl-go2" style="padding:4px 16px;font-size:11px">导入勾选文件</button><span class="sub" id="cd2-count"></span>':'')
+        + '</div>';
+      html += dirs.map(e=>`<div style="display:flex;align-items:center;gap:8px;padding:6px 4px;border-bottom:1px solid #ffffff0d">
+        <span style="flex:1;font-size:13px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">📁 ${esc(e.name)}</span>
+        <button class="btn btn-ghost" data-open="${esc(e.path)}" style="padding:4px 12px;font-size:11px">打开</button></div>`).join('');
+      html += files.map((e,idx)=>`<label style="display:flex;align-items:center;gap:8px;padding:5px 4px;border-bottom:1px solid #ffffff0d;cursor:pointer">
+        <input type="checkbox" data-idx="${dirs.length+idx}" style="width:auto" ${e.name.toLowerCase().endsWith(VIDEO_EXT_JS)?'checked':''}>
+        <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px">${esc(e.name)}</span>
+        <span style="font-size:11px;color:var(--sub)">${fmtSize(e.size)}</span></label>`).join('');
+      $id('cd2-list').innerHTML=html;
+      const all=[...d.entries];
+      document.querySelectorAll('#cd2-list [data-open]').forEach(b=>b.onclick=()=>loadCd2(b.dataset.open));
+      const up=document.getElementById('cd2-up');
+      if(up) up.onclick=()=>loadCd2(path.includes('/')?path.slice(0,path.lastIndexOf('/')):'');
+      document.getElementById('cd2-allfolder').onclick=async()=>{
+        if(!confirm('导入「'+(path.split("/").pop()||'115根目录')+'」里的全部视频到媒体库？')) return;
+        const r2=await fetch('/api/admin/cd2/import',{method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({folder:path,target:$id('dl-target')?$id('dl-target').value:'recommend'})});
+        const d2=await r2.json();
+        if(d2.success) pollProgress(); else alert(d2.message||'导入失败');
+      };
+      const boxes=[...document.querySelectorAll('#cd2-list input[type=checkbox]')];
+      const upd=()=>{
+        const sel=boxes.filter(b=>b.checked).map(b=>all[+b.dataset.idx]).filter(e=>e&&!e.isdir);
+        const go=document.getElementById('dl-go2');
+        if(go) go.dataset.files=JSON.stringify(sel);
+        const c=document.getElementById('cd2-count');
+        if(c) c.textContent=`已勾选 ${sel.filter(e=>e.name.toLowerCase().match(/\.(mkv|mp4|avi|ts|m2ts|wmv|flv|mov|rmvb)$/)).length} 个视频`;
+      };
+      boxes.forEach(b=>b.onchange=upd);
+      const allbtn=document.getElementById('cd2-all');
+      if(allbtn) allbtn.onclick=()=>{ const on=!boxes[0]?.checked; boxes.forEach(b=>b.checked=on); upd(); };
+      const go2=document.getElementById('dl-go2');
+      if(go2) go2.onclick=async()=>{
+        const files=JSON.parse(go2.dataset.files||'[]');
+        if(!files.length){ alert('先勾选要导入的文件'); return; }
+        const defname = path.split('/').pop() || '115导入';
+        const series=prompt('导入为的剧名：', defname);
+        if(series===null) return;
+        const season=parseInt(prompt('季数：','1'))||1;
+        const r2=await fetch('/api/admin/cd2/import',{method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({folder:path,files,target:'recommend',series,season})});
+        const d2=await r2.json();
+        if(d2.success) pollProgress(); else alert(d2.message||'导入失败');
+      };
+      upd();
+    }catch(e){ $id('cd2-list').innerHTML='<div class="loading">浏览失败</div>'; }
+  };
+  $id('cd2-save').onclick=async()=>{
+    const b=$id('cd2-save'); b.disabled=true; b.textContent='保存中…';
+    try{
+      const r=await fetch('/api/admin/cd2/config',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({user:$id('cd2-user').value.trim(),password:$id('cd2-pass').value})});
+      const d=await r.json();
+      $id('cd2-state').textContent=d.success?'✓ 已保存':(d.message||'保存失败');
+      if(d.success) loadCd2(cd2Path);
+    }catch(e){ $id('cd2-state').textContent='保存失败'; }
+    b.disabled=false; b.textContent='保存账号';
+  };
+  $id('cd2-import').onclick=async()=>{
+    const b=$id('cd2-import'); b.disabled=true; b.textContent='导入中…';
+    try{
+      const r=await fetch('/api/admin/cd2/import',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({folder:cd2Path,series:$id('cd2-series').value.trim(),
+          season:parseInt($id('cd2-season').value)||1,target:'recommend'})});
+      const d=await r.json();
+      if(d.success){ $id('cd2-import-form').style.display='none'; pollProgress(); }
+      else alert(d.message||'导入失败');
+    }catch(e){ alert('导入失败'); }
+    b.disabled=false; b.textContent='开始导入';
+  };
+  loadCd2();
+})();
+</script>
+</body>
+</html>

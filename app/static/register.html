@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8C%B8%3C/text%3E%3C/svg%3E">
+<title>注册账号 · HEIMAOのEMBY</title>
+<style>
+:root{--bg:#fdf5fa;--card:#ffffffcc;--ink:#43354a;--sub:#967fa0;--pink:#ff8fb7;--pink-deep:#f06fa8;
+--blue:#6cb6ff;--line:#f3e3ef;--dead:#d97070}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink);min-height:100vh;
+  display:flex;align-items:center;justify-content:center;padding:20px;
+  background:radial-gradient(circle at 15% 20%,#ffe3f0cc 0,transparent 40%),
+  radial-gradient(circle at 85% 10%,#dcecffcc 0,transparent 40%),var(--bg)}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;
+  background-image:radial-gradient(#e8b8d855 1.2px,transparent 1.2px);background-size:26px 26px}
+.card{background:var(--card);backdrop-filter:blur(10px);border:1.5px solid #fff;border-radius:20px;
+  box-shadow:0 10px 30px #d8a8c833;padding:28px;width:min(94vw,400px);position:relative;z-index:1}
+.logo{text-align:center;font-size:20px;font-weight:900;margin-bottom:4px;
+  background:linear-gradient(90deg,var(--pink-deep),var(--blue));-webkit-background-clip:text;color:transparent}
+.sub{text-align:center;font-size:12px;color:var(--sub);margin-bottom:18px;font-weight:600}
+label{font-size:12.5px;font-weight:700;display:block;margin:12px 0 5px}
+input{width:100%;padding:11px 13px;border:1.5px solid var(--line);border-radius:11px;font-size:14px}
+input:focus{outline:none;border-color:var(--pink)}
+.hint{font-size:11.5px;color:var(--sub);margin-top:5px}
+.btn{width:100%;padding:12px;border:none;border-radius:12px;cursor:pointer;font-size:15px;font-weight:800;
+  margin-top:16px;color:#fff;background:linear-gradient(135deg,var(--pink),var(--pink-deep));transition:.15s}
+.btn:hover{transform:translateY(-2px)}
+.btn[disabled]{opacity:.5;cursor:not-allowed;transform:none}
+.err{color:var(--dead);font-size:12.5px;min-height:18px;margin-top:10px}
+.back{text-align:center;margin-top:14px;font-size:12.5px}
+.back a{color:var(--sub)}
+.codebox{text-align:center;padding:18px 0 8px}
+.codebox .code{font-size:44px;font-weight:900;letter-spacing:8px;color:var(--pink-deep);
+  font-variant-numeric:tabular-nums;user-select:all}
+.step{display:none}
+.step.on{display:block}
+.okbox{background:#e2f5ec;border-radius:14px;padding:18px;text-align:center;margin-top:8px}
+.okbox b{color:#2e8b6e}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="logo">🌸 HEIMAOのEMBY</div>
+  <div class="sub">注册需 QQ 群成员验证 · 账号永久有效，退群自动冻结</div>
+
+  <div class="step on" id="step-form">
+    <label>用户名</label>
+    <input id="username" placeholder="Emby 用户名（3-32位）" maxlength="32">
+    <label>密码</label>
+    <input id="password" type="password" placeholder="至少 8 位">
+    <label>QQ 号</label>
+    <input id="qq" inputmode="numeric" placeholder="用于群成员验证">
+    <div class="hint">提交后在 QQ 群内发送生成的绑定码，机器人验证后自动开通 Emby</div>
+    <button class="btn" id="submit" onclick="doInit()">获取绑定码</button>
+    <div class="err" id="err"></div>
+  </div>
+
+  <div class="step" id="step-code">
+    <div class="hint" style="font-weight:800;color:var(--ink)">请在 <b>QQ 群内</b>发送下面这串绑定码（直接发数字即可）：</div>
+    <div class="codebox">
+      <div class="code" id="code-display">------</div>
+      <button class="btn" style="padding:8px 20px;margin:8px auto 0;width:auto" onclick="navigator.clipboard.writeText(document.getElementById('code-display').textContent)">复制绑定码</button>
+    </div>
+    <div class="hint" style="text-align:center" id="countdown"></div>
+    <button class="btn btn" style="background:#fff;color:var(--sub);border:1.5px solid var(--line)" onclick="location.reload()">返回重填</button>
+  </div>
+
+  <div class="step" id="step-done">
+    <div class="okbox">
+      <b>🎉 注册成功！</b>
+      <p style="font-size:13px;margin-top:6px">账号 <b id="done-name"></b> 已开通<br>
+      Emby 观看地址请在登录面板后查看「服务器线路」</p>
+    </div>
+    <button class="btn" onclick="location.href='/login'">前往登录</button>
+  </div>
+
+  <div class="back"><a href="/">← 返回首页</a></div>
+</div>
+
+<script>
+let CODE=null, TIMER=null, CD=null;
+function stopPolling(){ if(TIMER)clearInterval(TIMER); if(CD)clearInterval(CD); TIMER=CD=null; }
+async function doInit(){
+  const e=document.getElementById('err'); e.textContent='';
+  const u=username.value.trim(), p=password.value, q=qq.value.trim();
+  if(!u||!p||!q){ e.textContent='请填写完整'; return; }
+  if(p.length<8){ e.textContent='密码至少 8 位'; return; }
+  if(!/^[1-9][0-9]{4,10}$/.test(q)){ e.textContent='QQ 号格式不正确'; return; }
+  const btn=document.getElementById('submit'); btn.disabled=true; btn.textContent='提交中…';
+  try{
+    const r=await fetch('/api/register/init',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({username:u,password:p,qq:q})});
+    const d=await r.json();
+    if(!d.success){ e.textContent=d.message; btn.disabled=false; return; }
+    CODE=d.data.bind_code;
+    document.getElementById('code-display').textContent=CODE;
+    show('step-code');
+    // 有效期倒计时
+    let left=d.data.expires_in||1800;
+    const cdEl=document.getElementById('countdown');
+    const renderCd=()=>{ cdEl.textContent=`绑定码有效期还剩 ${String(Math.floor(left/60)).padStart(2,'0')}:${String(left%60).padStart(2,'0')}`; };
+    renderCd();
+    CD=setInterval(()=>{ left--; if(left<=0){
+      stopPolling();
+      cdEl.textContent='绑定码已过期，请返回重填';
+    } else renderCd(); },1000);
+    TIMER=setInterval(async()=>{
+      try{
+        const s=await (await fetch('/api/register/status?code='+CODE)).json();
+        if(s.data && s.data.status==='confirmed'){
+          stopPolling();
+          document.getElementById('done-name').textContent=s.data.username||u;
+          show('step-done');
+        }else if(s.data && s.data.status==='expired'){
+          stopPolling();
+          cdEl.textContent='绑定码已过期，请返回重填';
+        }
+      }catch(e){ /* 网络抖动，下个周期再试 */ }
+    },3000);
+  }catch(err){ e.textContent='网络错误，请重试'; btn.disabled=false; }
+}
+function show(id){
+  for(const s of document.querySelectorAll('.step')) s.classList.remove('on');
+  document.getElementById(id).classList.add('on');
+}
+</script>
+</body>
+</html>

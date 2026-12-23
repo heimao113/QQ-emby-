@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8C%B8%3C/text%3E%3C/svg%3E">
+<title>登录 · HEIMAOのEMBY</title>
+<style>
+:root{--bg:#fdf5fa;--card:#ffffffcc;--ink:#43354a;--sub:#967fa0;--pink:#ff8fb7;--pink-deep:#f06fa8;--line:#f3e3ef;--dead:#d97070}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink);min-height:100vh;
+  display:flex;align-items:center;justify-content:center;padding:20px;
+  background:radial-gradient(circle at 15% 20%,#ffe3f0cc 0,transparent 40%),
+  radial-gradient(circle at 85% 10%,#dcecffcc 0,transparent 40%),var(--bg)}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;
+  background-image:radial-gradient(#e8b8d855 1.2px,transparent 1.2px);background-size:26px 26px}
+.card{background:var(--card);backdrop-filter:blur(10px);border:1.5px solid #fff;border-radius:20px;
+  box-shadow:0 10px 30px #d8a8c833;padding:28px;width:min(94vw,360px);position:relative;z-index:1}
+.logo{text-align:center;font-size:20px;font-weight:900;margin-bottom:16px;
+  background:linear-gradient(90deg,var(--pink-deep),var(--blue));-webkit-background-clip:text;color:transparent}
+label{font-size:12.5px;font-weight:700;display:block;margin:10px 0 5px}
+input{width:100%;padding:11px 13px;border:1.5px solid var(--line);border-radius:11px;font-size:14px}
+input:focus{outline:none;border-color:var(--pink)}
+.btn{width:100%;padding:12px;border:none;border-radius:12px;cursor:pointer;font-size:15px;font-weight:800;
+  margin-top:16px;color:#fff;background:linear-gradient(135deg,var(--pink),var(--pink-deep))}
+.btn:hover{transform:translateY(-2px)}
+.err{color:var(--dead);font-size:12.5px;min-height:18px;margin-top:8px}
+.back{text-align:center;margin-top:12px;font-size:12.5px}
+.back a{color:var(--sub)}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="logo">🌸 登录 HEIMAOのEMBY</div>
+  <label>用户名</label><input id="username" autocomplete="username">
+  <label>密码</label><input id="password" type="password" autocomplete="current-password">
+  <div class="err" id="err"></div>
+  <button class="btn" onclick="doLogin()">登 录</button>
+  <div class="back"><a href="/register">还没有账号？注册</a> · <a href="/">返回首页</a></div>
+</div>
+<script>
+async function doLogin(){
+  const r = await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({username:username.value.trim(),password:password.value})});
+  const d = await r.json();
+  if(d.success){ location.href='/me.html'; }
+  else { document.getElementById('err').textContent = d.message || '登录失败'; }
+}
+document.getElementById('password').addEventListener('keydown',e=>{ if(e.key==='Enter') doLogin(); });
+</script>
+</body>
+</html>

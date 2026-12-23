@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8C%B8%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="/common.css?v=7">
+<script src="/wallpaper.js?v=5"></script>
+<script src="/nav.js?v=7"></script>
+<title>媒体库 · HEIMAOのEMBY</title>
+</head>
+<body data-page="media">
+<div id="sidebar"></div>
+<div class="main">
+<h1 class="page-title">🎬 Emby 媒体库</h1>
+<div class="chip" id="counts" style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px">
+  <div class="loading">加载中…</div></div>
+<div class="card">
+  <div class="sec-title"><h2 style="font-size:15px" id="lib-title">全部内容</h2>
+    <input id="lib-search" placeholder="🔍 搜索…" autocomplete="off" style="margin-left:auto;max-width:200px">
+    <span class="flt btn-ghost" data-f="all">全部</span>
+    <span class="flt btn-ghost" data-f="Series">剧集</span>
+    <span class="flt btn-ghost" data-f="Movie">电影</span></div>
+  <div class="grid-media" id="lib-grid"><div class="skrow"></div></div>
+</div>
+</div>
+<style>
+#lib-search{padding:7px 12px;border:1.5px solid var(--line,#eee);border-radius:11px;font-size:13px;background:var(--glass)}
+#lib-search:focus{outline:none;border-color:var(--pink)}
+.flt{cursor:pointer;font-size:12px;font-weight:800;padding:5px 12px;border-radius:10px;color:var(--sub);user-select:none}
+.flt.on{background:var(--pink);color:#fff}
+.flt:hover{color:var(--pink)}
+.flt.on:hover{color:#fff}
+#lib-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:14px}
+#lib-grid .media img{background:#00000018;min-height:120px}
+.skrow{grid-column:1/-1;padding:40px 0;text-align:center;color:var(--sub);font-size:13px;font-weight:600}
+.lib-empty{grid-column:1/-1;padding:40px 0;text-align:center;color:var(--sub);font-size:13px;font-weight:600}
+</style>
+<script>
+const $=s=>document.querySelector(s);
+const LS_KEY='lib_cache_v1';
+let LIB=null, FLT='all', Q='';
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function render(){
+  if(!LIB)return;
+  const e=LIB, c=e.counts||{};
+  document.getElementById('counts').innerHTML=
+   `<div class="chip">📺 剧集 <b style="color:var(--pink)">${c.SeriesCount??'-'}</b> 部</div>
+    <div class="chip">🎬 电影 <b style="color:var(--pink)">${c.MovieCount??'-'}</b> 部</div>
+    <div class="chip">📜 集数 <b style="color:var(--pink)">${c.EpisodeCount??'-'}</b></div>
+    <div class="chip">🟢 正在观看 <b style="color:var(--ok)">${e.online??0}</b> 人</div>`;
+  const items=(e.items||[]).filter(i=>(FLT==='all'||i.type===FLT)&&(!Q||String(i.name).toLowerCase().includes(Q)));
+  document.getElementById('lib-title').textContent=
+    FLT==='all'?'全部内容':(FLT==='Series'?'剧集':'电影')+(Q?` · “${Q}”`:'');
+  document.getElementById('lib-grid').innerHTML=items.map(i=>
+    `<div class="media"><img src="${i.cover}" loading="lazy" decoding="async" title="${esc(i.name)}"
+        onerror="this.style.opacity=.12">
+     <div class="cap">${esc(i.name)}</div><div class="yr">${i.year||''}</div></div>`).join('')
+    ||'<div class="lib-empty">没有匹配的内容</div>';
+}
+document.querySelectorAll('.flt').forEach(el=>el.onclick=()=>{
+  FLT=el.dataset.f;
+  document.querySelectorAll('.flt').forEach(x=>x.classList.toggle('on',x===el));
+  render();
+});
+document.getElementById('lib-search').addEventListener('input',e=>{Q=e.target.value.trim().toLowerCase();render()});
+document.getElementById('lib-search').addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur()});
+
+// 先用上次缓存秒开，再后台更新
+try{ const saved=localStorage.getItem(LS_KEY); if(saved){ LIB=JSON.parse(saved); render(); } }catch(e){}
+(async()=>{
+  try{
+    const r=await (await fetch('/api/library')).json();
+    if(!r.success) throw 0;
+    LIB=r.data;
+    try{ localStorage.setItem(LS_KEY,JSON.stringify(LIB)); }catch(e){}
+    render();
+  }catch(e){
+    if(!LIB){ document.getElementById('counts').innerHTML='<div class="loading">Emby 暂不可用</div>';
+      document.getElementById('lib-grid').innerHTML='<div class="lib-empty">Emby 暂不可用，稍后再试</div>'; }
+  }
+})();
+</script>
+</body>
+</html>

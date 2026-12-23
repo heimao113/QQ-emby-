@@ -1,0 +1,9 @@
+# frp 服务端（金币专用，独立于系统里 7000 端口的那套 frps）
+bindAddr = "0.0.0.0"
+bindPort = 7100
+proxyBindAddr = "0.0.0.0"      # 远程端口绑定在容器内网，compose 网络外不可达
+auth.token = "改成你自己的随机长密码（两边一致）"   # frpc 端也要填同一个
+transport.tls.force = true     # 强制客户端 TLS
+allowPorts = [{ start = 9200, end = 9209 }]
+log.to = "console"
+log.level = "info"

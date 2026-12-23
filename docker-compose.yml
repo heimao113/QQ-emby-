@@ -1,0 +1,31 @@
+services:
+  emby-lite:
+    build: .
+    container_name: emby-lite
+    restart: unless-stopped
+    ports:
+      - "8084:8000"
+    volumes:
+      - ./data:/data
+      - /data/media:/media          # 媒体库（推荐/新番/剧场版），下载与导入都落这里
+      # nginx 站点访问日志（只读）：流量统计的数据源。
+      # 路径不同就改这里，或在同目录 .env 里设 EMBY_LOG_DIR / DM_LOG_DIR。
+      - ${EMBY_LOG_DIR:-/opt/1panel/www/sites/emby.example.com/log}:/nginx-logs/emby:ro
+      - ${DM_LOG_DIR:-/opt/1panel/www/sites/dm.example.com/log}:/nginx-logs/dm:ro
+    environment:
+      - TZ=Asia/Shanghai
+      - DATA_DIR=/data
+      - MEDIA_DIR=/media
+      - TRAFFIC_LOG_DIRS=/nginx-logs/emby,/nginx-logs/dm
+
+  # frp 服务端：控制端口 7100，接收 NAS 的反向隧道，金币插件经此可达
+  # 9201 只在 compose 内网可达，公网仅暴露 7100（token+TLS 保护）
+  frps:
+    image: snowdreamtech/frps:0.61.1
+    container_name: emby-lite-frps
+    restart: unless-stopped
+    volumes:
+      - ./frps/frps.toml:/etc/frp/frps.toml:ro
+    ports:
+      - "7100:7100"
+      - "127.0.0.1:9202:9202"   # NAS 推送器隧道（仅本机）

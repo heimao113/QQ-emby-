@@ -1,0 +1,12 @@
+# 运行时数据（配置含密钥、panel.db 含用户信息）——绝对不能进库
+data/
+# 本地备份副本
+*.bak
+*.bak-*
+*.bak.*
+# Python
+__pycache__/
+*.pyc
+.venv/
+# 本机环境变量（nginx 日志路径等）
+.env

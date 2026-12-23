@@ -1,0 +1,13 @@
+# 本机覆盖（compose 会自动加载这个文件）：
+# 面板要调 QQ 网关（SnowLuma）的 OneBot HTTP 拿群成员，所以把它拉进 snowluma 的网络。
+# 没有用 SnowLuma 的话删掉本文件即可。
+services:
+  emby-lite:
+    networks:
+      - default
+      - snowluma
+
+networks:
+  snowluma:
+    external: true
+    name: snowluma_default

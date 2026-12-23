@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8C%B8%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="/common.css?v=7">
+<script src="/wallpaper.js?v=5"></script>
+<script src="/nav.js?v=7"></script>
+<title>求片管理 · HEIMAOのEMBY</title>
+</head>
+<body data-page="admin-requests">
+<div id="sidebar"></div>
+<div class="main">
+<h1 class="page-title">📝 求片管理</h1>
+<div class="card">
+  <div class="sec-title"><h2 style="font-size:15px">用户求片</h2><span class="sub">入库后自动标记完成；QQ 群提交的会带上 QQ 号与来源，状态变化通过 Bot API 事件通知</span>
+    <button class="btn btn-ghost" id="rq-refresh" style="margin-left:auto">刷新</button></div>
+  <table id="rq-tbl"><thead><tr><th>时间</th><th>用户</th><th>片名</th><th>类型</th><th>状态</th><th>操作</th></tr></thead>
+  <tbody><tr><td colspan="6" class="loading">加载中…</td></tr></tbody></table>
+</div>
+</div>
+<script>
+(async()=>{
+  const me=await window.jget('/api/me');
+  if(!me.success||!me.data){ location.replace('/login'); return; }
+  if(!me.data.is_admin){ location.replace('/'); return; }
+  const esc=window.esc;
+  const rqBadge = s => s==='completed' ? '<span class="badge badge-on">已完成</span>'
+    : s==='rejected' ? '<span class="badge badge-off">已拒绝</span>'
+    : '<span class="badge" style="background:rgba(192,138,46,.18);color:var(--warn)">待处理</span>';
+  const loadRq = async()=>{
+    const tb=document.querySelector('#rq-tbl tbody');
+    try{
+      const r=await window.jget('/api/admin/requests');
+      const rows=r.data||[];
+      if(!rows.length){ tb.innerHTML='<tr><td colspan="6" class="loading">暂无求片</td></tr>'; return; }
+      tb.innerHTML=rows.map(x=>`<tr>
+        <td style="font-size:11.5px;color:var(--sub)">${new Date((x.created_at||0)*1000).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})}</td>
+        <td>${esc(x.username||'')}${x.qq?`<div class="sub" style="font-size:11px">QQ ${esc(String(x.qq))}</div>`:''}${x.source==='qq'?'<span class="badge" style="background:rgba(127,169,255,.18);color:var(--blue,#5b8fc9);font-size:10px">QQ群</span>':''}</td>
+        <td>${esc(x.title)}${x.year?' <span class="sub">('+esc(x.year)+')</span>':''}${x.note?'<div class="sub" style="font-size:11px">'+esc(x.note)+'</div>':''}</td>
+        <td style="font-size:12px">${esc(x.kind||'')}</td>
+        <td>${rqBadge(x.status)}${x.matched?'<div class="sub" style="font-size:11px">→ '+esc(x.matched)+'</div>':''}${x.admin_note?'<div class="sub" style="font-size:11px">管理员：'+esc(x.admin_note)+'</div>':''}</td>
+        <td style="display:flex;gap:6px;flex-wrap:wrap">
+          ${x.status!=='completed'?`<button class="btn btn-ghost" data-rq="${x.id}" data-st="completed" style="padding:4px 10px;font-size:11px">标记完成</button>`:''}
+          ${x.status!=='rejected'?`<button class="btn btn-danger" data-rq="${x.id}" data-st="rejected" style="padding:4px 10px;font-size:11px">拒绝</button>`:''}
+          ${x.status!=='pending'?`<button class="btn btn-ghost" data-rq="${x.id}" data-st="pending" style="padding:4px 10px;font-size:11px">恢复待处理</button>`:''}
+          <button class="btn btn-ghost" data-note="${x.id}" data-noteval="${esc(x.admin_note||'')}" data-cur="${esc(x.status)}" style="padding:4px 10px;font-size:11px">备注</button>
+          <button class="btn btn-ghost" data-del="${x.id}" style="padding:4px 10px;font-size:11px">删除</button>
+        </td></tr>`).join('');
+      tb.querySelectorAll('[data-rq]').forEach(b=>b.onclick=async()=>{
+        b.disabled=true;
+        const r2=await fetch(`/api/admin/requests/${b.dataset.rq}/status`,{method:'POST',
+          headers:{'Content-Type':'application/json'},body:JSON.stringify({status:b.dataset.st})});
+        const d2=await r2.json();
+        if(!d2.success) alert(d2.message||'操作失败');
+        loadRq();
+      });
+      tb.querySelectorAll('[data-note]').forEach(b=>b.onclick=async()=>{
+        const note=prompt('给用户看的备注（拒绝原因 / 处理说明）', b.dataset.noteval||'');
+        if(note===null) return;
+        const r2=await fetch(`/api/admin/requests/${b.dataset.note}/status`,{method:'POST',
+          headers:{'Content-Type':'application/json'},body:JSON.stringify({status:b.dataset.cur, note})});
+        const d2=await r2.json();
+        if(!d2.success) alert(d2.message||'操作失败');
+        loadRq();
+      });
+      tb.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{
+        if(!confirm('确定删除这条求片记录？')) return;
+        b.disabled=true;
+        await fetch(`/api/admin/requests/${b.dataset.del}`,{method:'DELETE'});
+        loadRq();
+      });
+    }catch(e){ tb.innerHTML='<tr><td colspan="6" class="loading">加载失败</td></tr>'; }
+  };
+  await loadRq();
+  document.getElementById('rq-refresh').onclick=loadRq;
+  setInterval(loadRq, 60000);
+})();
+</script>
+</body>
+</html>
