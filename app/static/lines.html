@@ -23,7 +23,7 @@
 <h1 class="page-title">🌐 Emby 网址</h1>
 <div class="card"><div class="sec-title"><h2 style="font-size:15px">延迟检测（本机）</h2><span class="sub" id="tested-at">使用当前设备测速</span>
 <button class="btn btn-pink" id="retest" style="margin-left:auto">重新测速</button></div>
-<div class="chip" style="display:flex;gap:12px;flex-wrap:wrap" id="lines"><div class="loading">加载中…</div></div>
+<div id="lines" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px"><div class="loading" style="grid-column:1/-1">加载中…</div></div>
 <p style="font-size:11.5px;color:var(--sub);margin-top:12px">延迟由你当前使用的设备实时测出，更接近实际播放体验；登录 Emby 客户端时选择延迟最低的线路即可。</p>
 <div class="chip" id="notice-box" style="display:none;margin-top:14px;border-color:var(--pink);background:var(--pink-soft,#ffe9f2)">
   <div id="notice-view" style="display:flex;gap:12px;align-items:flex-start">
@@ -112,10 +112,12 @@ function lineCard(l, idx){
   if(!l.hidden){
     const res = localResult(l);
     const bt = (TESTING && l.url && !LOCAL[l.url]) ? '<span class="ms ms-unk">测速中…</span>' : badge(res);
-    return `<div class="chip line-card" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:0;flex:1;min-width:260px">
-      <span>🛰️</span><b>${window.esc(l.name)}</b>${bt}
-      <span style="font-size:11.5px;color:var(--sub);word-break:break-all;flex:1">${window.esc(l.url)}</span>
-      <button class="btn btn-ghost" type="button" style="padding:5px 11px;font-size:11.5px" onclick="copyUrl('${window.esc(l.url)}', event)">复制</button>
+    return `<div class="chip line-card" style="display:flex;flex-direction:column;gap:8px;margin-bottom:0">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <span>🛰️</span><b style="font-size:14px">${window.esc(l.name)}</b>${bt}
+        <button class="btn btn-ghost" type="button" style="margin-left:auto;padding:4px 11px;font-size:11.5px" onclick="copyUrl('${window.esc(l.url)}', event)">复制</button>
+      </div>
+      <div style="font-size:12px;color:var(--sub);font-family:ui-monospace,Consolas,monospace;word-break:break-all;padding:6px 10px;border-radius:10px;background:var(--glass-subtle);border:1px solid var(--line)">${window.esc(l.url)}</div>
     </div>`;
   }
   const can = CAN_UNLOCK;
@@ -127,11 +129,14 @@ function lineCard(l, idx){
   const bt = can
     ? ((TESTING && l.url && !LOCAL[l.url]) ? '<span class="ms ms-unk">测速中…</span>' : badge(res))
     : '<span class="ms ms-unk">🔒 待授权</span>';
-  return `<div class="chip line-card hidden-line ${opened?'':'locked'}" data-can="${can?1:0}" data-key="${window.esc(key)}" title="${can?'点击解锁/锁定':'联系管理员授权后查看'}">
-    <span class="line-lock" style="flex:none">${opened?'🔓':'🔒'}</span>
-    <span class="line-secret"><b>${name}</b>${bt}
-      <span style="font-size:11px;color:var(--sub)">${url}</span></span>
-    <span class="lock-hint" style="margin-left:auto">${can?(opened?'🔒 点击锁定':'🔓 点击解锁'):'🔒 需授权'}</span></div>`;
+  return `<div class="chip line-card hidden-line ${opened?'':'locked'}" data-can="${can?1:0}" data-key="${window.esc(key)}" style="display:flex;flex-direction:column;gap:8px;margin-bottom:0;align-items:stretch" title="${can?'点击解锁/锁定':'联系管理员授权后查看'}">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <span class="line-lock">${opened?'🔓':'🔒'}</span>
+      <span class="line-secret"><b>${name}</b>${bt}</span>
+      <span class="lock-hint" style="margin-left:auto">${can?(opened?'🔒 点击锁定':'🔓 点击解锁'):'🔒 需授权'}</span>
+    </div>
+    <div class="line-secret" style="font-size:12px;color:var(--sub);font-family:ui-monospace,Consolas,monospace;word-break:break-all;padding:6px 10px;border-radius:10px;background:var(--glass-subtle);border:1px solid var(--line)">${url}</div>
+  </div>`;
 }
 function render(){
   const box = document.getElementById('lines');

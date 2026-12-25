@@ -51,11 +51,11 @@
 /* 星期条 */
 .wstrip{display:flex;gap:10px;overflow-x:auto;padding:6px 2px 12px;scrollbar-width:none}
 .wstrip::-webkit-scrollbar{display:none}
-.wday{flex:1;min-width:62px;background:var(--glass);border:2px solid transparent;border-radius:14px;
+.wday{flex:1;min-width:64px;background:var(--glass-subtle);border:1.5px solid var(--line);border-radius:14px;
   padding:9px 4px 7px;text-align:center;position:relative;cursor:pointer;user-select:none;
-  box-shadow:0 4px 12px -6px rgba(120,80,90,.25);transition:.15s}
-.wday:hover{transform:translateY(-2px)}
-.wday.sel{border-color:var(--pink);background:linear-gradient(180deg,var(--glass),var(--pink-soft,#ffe9f2))}
+  transition:transform .16s ease,border-color .18s ease,background .18s ease}
+.wday:hover{transform:translateY(-2px);border-color:rgba(236,91,153,.4)}
+.wday.sel{border-color:var(--pink);background:var(--pink-soft);box-shadow:0 6px 16px -8px rgba(236,91,153,.45)}
 .wday .d{font-size:17px;font-weight:900;line-height:1.1}
 .wday .w{font-size:10.5px;color:var(--sub);font-weight:700}
 .wday .c{font-size:9.5px;color:var(--sub);margin-top:2px}
