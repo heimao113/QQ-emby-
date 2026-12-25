@@ -145,7 +145,113 @@ window.showToast = function (msg, type = 'ok') {
     document.title = document.title.split('·')[0].trim() + ' · ' + siteName;
   }
 
+  /* 注入 HEIMAO 专属动态装饰：左上角黑色弯月 + 右下角长尾黑猫仰望月亮 */
+  function injectHeimaoScene() {
+    if (document.getElementById('hm-moon-wrap')) return;
+
+    const moon = document.createElement('div');
+    moon.id = 'hm-moon-wrap';
+    moon.setAttribute('aria-hidden', 'true');
+    moon.innerHTML = `
+      <svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="hm-halo" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#f472b6" stop-opacity="0.32"/>
+            <stop offset="55%" stop-color="#60a5fa" stop-opacity="0.16"/>
+            <stop offset="100%" stop-color="#60a5fa" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="hm-moon-rim" x1="18" y1="16" x2="94" y2="100" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#fde68a" stop-opacity="0.85"/>
+            <stop offset="50%" stop-color="#f472b6" stop-opacity="0.65"/>
+            <stop offset="100%" stop-color="#93c5fd" stop-opacity="0.75"/>
+          </linearGradient>
+        </defs>
+        <circle cx="58" cy="58" r="52" fill="url(#hm-halo)"/>
+        <!-- 黑色弯月主体 + 微光描边 -->
+        <path d="M72 20C50.5 22.2 34 40.3 34 62.2C34 85.4 52.8 104 76 104C84.2 104 91.8 101.6 98.2 97.5C82.4 98.6 67.4 89.2 61.5 73.6C55.4 57.5 60.4 39.6 72 20Z"
+              fill="#0b0f1c" stroke="url(#hm-moon-rim)" stroke-width="2.2" stroke-linejoin="round"/>
+        <!-- 闪烁星芒 -->
+        <path class="hm-star s1" d="M26 28L28.2 33.8L34 36L28.2 38.2L26 44L23.8 38.2L18 36L23.8 33.8Z" fill="#fde68a"/>
+        <path class="hm-star s2" d="M96 30L97.5 34L101.5 35.5L97.5 37L96 41L94.5 37L90.5 35.5L94.5 34Z" fill="#f9a8d4"/>
+        <circle class="hm-star s3" cx="84" cy="54" r="2.2" fill="#bfdbfe"/>
+      </svg>`;
+
+    const cat = document.createElement('div');
+    cat.id = 'hm-cat-wrap';
+    cat.innerHTML = `
+      <div class="hm-meow-bubble" id="hm-meow">喵~ 🌙</div>
+      <svg id="hm-cat-svg" viewBox="0 0 180 180" fill="none" xmlns="http://www.w3.org/2000/svg" title="黑猫正在看月亮（点我互动）">
+        <defs>
+          <linearGradient id="hm-cat-rim" x1="25" y1="30" x2="155" y2="165" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#f9a8d4" stop-opacity="0.72"/>
+            <stop offset="55%" stop-color="#93c5fd" stop-opacity="0.45"/>
+            <stop offset="100%" stop-color="#0b0f1c" stop-opacity="0.1"/>
+          </linearGradient>
+        </defs>
+        <!-- 地面柔影 -->
+        <ellipse cx="98" cy="164" rx="46" ry="7" fill="#090d1a" opacity="0.32"/>
+        <!-- 优雅长尾巴（绕到右侧向上翘起并摆动） -->
+        <g id="hm-cat-tail">
+          <path d="M122 152C146 150 164 134 162 110C160 88 144 74 150 56C153 47 161 44 166 48"
+                stroke="#0b0f1c" stroke-width="11" stroke-linecap="round"/>
+          <path d="M122 152C146 150 164 134 162 110C160 88 144 74 150 56C153 47 161 44 166 48"
+                stroke="url(#hm-cat-rim)" stroke-width="1.6" stroke-linecap="round" opacity="0.65"/>
+        </g>
+        <!-- 黑猫坐姿身体 -->
+        <g id="hm-cat-body">
+          <path d="M68 162C63 138 66 108 80 92C92 79 112 84 120 102C128 120 128 146 122 162Z"
+                fill="#0b0f1c" stroke="url(#hm-cat-rim)" stroke-width="1.6"/>
+          <!-- 前爪 -->
+          <path d="M74 162C74 154 78 148 84 148C89 148 91 154 90 162Z" fill="#0b0f1c"/>
+          <ellipse cx="78" cy="162" rx="9" ry="4.5" fill="#0b0f1c"/>
+          <!-- 樱花粉小项圈 + 金色小铃铛 -->
+          <path d="M76 94C86 98 100 98 109 93" stroke="#f472b6" stroke-width="3.2" stroke-linecap="round"/>
+          <circle cx="88" cy="99" r="3.4" fill="#fde68a"/>
+        </g>
+        <!-- 仰头望向左上角月亮的猫头 -->
+        <g id="hm-cat-head">
+          <!-- 左耳（会轻抖） -->
+          <path id="hm-cat-ear-l" d="M64 62L55 37L78 51Z" fill="#0b0f1c" stroke="url(#hm-cat-rim)" stroke-width="1.4" stroke-linejoin="round"/>
+          <path d="M64 58L59 43L73 52Z" fill="#f472b6" opacity="0.32"/>
+          <!-- 右耳 -->
+          <path d="M84 52L94 31L103 56Z" fill="#0b0f1c" stroke="url(#hm-cat-rim)" stroke-width="1.4" stroke-linejoin="round"/>
+          <path d="M87 51L93 38L99 54Z" fill="#f472b6" opacity="0.28"/>
+          <!-- 头部轮廓（微仰朝左上） -->
+          <ellipse cx="83" cy="70" rx="23" ry="20" transform="rotate(-14 83 70)" fill="#0b0f1c" stroke="url(#hm-cat-rim)" stroke-width="1.6"/>
+          <!-- 琥珀金望月双眸（朝左上看） -->
+          <g id="hm-cat-eyes">
+            <ellipse cx="70" cy="65" rx="3.4" ry="4.1" transform="rotate(-14 70 65)" fill="#fde68a"/>
+            <ellipse cx="69" cy="64" rx="1.4" ry="2.4" transform="rotate(-14 69 64)" fill="#0b0f1c"/>
+            <circle cx="68.3" cy="63" r="0.9" fill="#fff"/>
+            <ellipse cx="84" cy="61.5" rx="3.4" ry="4.1" transform="rotate(-14 84 61.5)" fill="#fde68a"/>
+            <ellipse cx="83" cy="60.5" rx="1.4" ry="2.4" transform="rotate(-14 83 60.5)" fill="#0b0f1c"/>
+            <circle cx="82.3" cy="59.5" r="0.9" fill="#fff"/>
+          </g>
+          <!-- 精致小胡须 -->
+          <path d="M58 72L47 71M59 76L49 78" stroke="#f9a8d4" stroke-opacity="0.55" stroke-width="1.2" stroke-linecap="round"/>
+        </g>
+      </svg>`;
+
+    document.body.appendChild(moon);
+    document.body.appendChild(cat);
+
+    const svg = cat.querySelector('#hm-cat-svg');
+    const bubble = cat.querySelector('#hm-meow');
+    const lines = ['喵~ 🌙', '今晚月色真美 ✨', '来看番吧 🎬', '咕噜咕噜~ 🌸'];
+    let idx = 0;
+    svg.addEventListener('click', () => {
+      svg.classList.remove('meow-hop');
+      void svg.offsetWidth;
+      svg.classList.add('meow-hop');
+      bubble.textContent = lines[idx++ % lines.length];
+      bubble.classList.add('show');
+      clearTimeout(bubble._t);
+      bubble._t = setTimeout(() => bubble.classList.remove('show'), 1800);
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
+    injectHeimaoScene();
     const el = document.getElementById('sidebar');
     if (!el) return;
     const page = document.body.dataset.page || '';
