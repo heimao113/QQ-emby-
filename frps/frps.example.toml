@@ -1,0 +1,9 @@
+﻿# frp 服务端示例配置（请复制为 frps.toml 并修改 auth.token）
+bindAddr = "0.0.0.0"
+bindPort = 7100
+proxyBindAddr = "0.0.0.0"
+auth.token = "CHANGE_ME_STRONG_RANDOM_TOKEN"
+transport.tls.force = true
+allowPorts = [{ start = 9200, end = 9209 }]
+log.to = "console"
+log.level = "info"

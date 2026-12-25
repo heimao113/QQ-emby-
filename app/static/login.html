@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8C%B8%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="/common.css?v=8">
+<script src="/wallpaper.js?v=8"></script>
+<script src="/nav.js?v=8"></script>
+<title>登录 · HEIMAOのEMBY</title>
+<style>
+body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.auth-card {
+  width: min(94vw, 390px);
+  padding: 32px 28px 26px;
+  border-radius: 24px;
+  background: var(--glass-strong);
+  backdrop-filter: blur(26px) saturate(170%);
+  -webkit-backdrop-filter: blur(26px) saturate(170%);
+  border: 1px solid var(--edge);
+  box-shadow: var(--panel-shadow), var(--inner-glow);
+  position: relative;
+}
+.auth-tools {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: flex;
+  gap: 6px;
+}
+.auth-tools button {
+  padding: 6px 8px;
+  font-size: 13px;
+}
+.auth-logo {
+  text-align: center;
+  font-size: 22px;
+  font-weight: 900;
+  margin-bottom: 6px;
+  background: linear-gradient(120deg, var(--pink), var(--blue));
+  -webkit-background-clip: text;
+  color: transparent;
+}
+.auth-sub {
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--sub);
+  margin-bottom: 20px;
+  font-weight: 600;
+}
+.auth-submit {
+  width: 100%;
+  padding: 12px;
+  margin-top: 14px;
+  font-size: 15px;
+}
+.auth-links {
+  text-align: center;
+  margin-top: 16px;
+  font-size: 12.5px;
+  color: var(--sub);
+}
+.auth-links a { font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="auth-card">
+  <div class="auth-tools">
+    <button class="theme-toggle" id="theme-btn" type="button" onclick="panelToggleTheme()" title="切换明暗">🌙</button>
+    <button class="wp-toggle" type="button" onclick="refreshWallpaper()" title="换壁纸">🖼️</button>
+  </div>
+  <div class="auth-logo">🌸 HEIMAOのEMBY</div>
+  <div class="auth-sub">欢迎回来，登录查看媒体库、线路与求片</div>
+  <label for="username">用户名</label>
+  <input id="username" autocomplete="username" placeholder="请输入面板 / Emby 用户名">
+  <label for="password">密码</label>
+  <input id="password" type="password" autocomplete="current-password" placeholder="请输入密码">
+  <div class="err" id="err"></div>
+  <button class="btn btn-pink auth-submit" id="login-btn" onclick="doLogin()">登 录</button>
+  <div class="auth-links">
+    还没有账号？<a href="/register">去注册</a> · <a href="/">返回首页</a>
+  </div>
+</div>
+<script>
+const tb = document.getElementById('theme-btn');
+if (tb) tb.textContent = document.documentElement.classList.contains('dark') ? '☀️' : '🌙';
+async function doLogin() {
+  const btn = document.getElementById('login-btn');
+  const err = document.getElementById('err');
+  const u = document.getElementById('username').value.trim();
+  const p = document.getElementById('password').value;
+  if (!u || !p) { err.textContent = '请输入用户名和密码'; return; }
+  btn.disabled = true; btn.textContent = '登录中…'; err.textContent = '';
+  try {
+    const r = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: u, password: p })
+    });
+    const d = await r.json();
+    if (d.success) {
+      try { sessionStorage.removeItem('panel-meta'); } catch (e) {}
+      location.href = '/me.html';
+      return;
+    }
+    err.textContent = d.message || '登录失败';
+  } catch (e) {
+    err.textContent = '网络错误，请稍后重试';
+  }
+  btn.disabled = false; btn.textContent = '登 录';
+}
+document.getElementById('password').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+document.getElementById('username').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+</script>
+</body>
+</html>

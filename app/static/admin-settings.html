@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8C%B8%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="/common.css?v=8">
+<script src="/wallpaper.js?v=8"></script>
+<script src="/nav.js?v=8"></script>
+<title>站点设置 · HEIMAOのEMBY</title>
+</head>
+<body data-page="admin-settings">
+<div id="sidebar"></div>
+<div class="main">
+<h1 class="page-title">⚙️ 站点设置</h1>
+<div class="card">
+  <div class="sec-title"><h2 style="font-size:15px">配置</h2><span class="sub">保存后立即生效，无需重建容器</span>
+    <button class="btn btn-pink" id="save-set" style="margin-left:auto">保存设置</button></div>
+  <div class="err" id="set-msg"></div>
+  <div class="set-grid">
+    <div>
+      <label>站点名称</label><input id="set-site">
+      <div class="check-row"><input type="checkbox" id="set-register"><span>开放注册</span></div>
+      <div class="check-row"><input type="checkbox" id="set-demo"><span>演示模式（虚拟数据）</span></div>
+    </div>
+    <div>
+      <label>MoonTV 地址</label><input id="set-moontv-url" placeholder="https://…">
+      <label>MoonTV 描述</label><input id="set-moontv-desc">
+    </div>
+    <div>
+      <label>Emby 内网 API 地址</label><input id="set-emby-api" placeholder="http://172.17.0.1:8096">
+      <label>Emby 公网地址</label><input id="set-emby-pub" placeholder="https://…">
+      <label>Emby API Key</label><input id="set-emby-key" type="password">
+      <label>模板用户 ID（新用户继承其策略）</label><input id="set-template">
+    </div>
+    <div>
+      <label>QQ 绑定密钥（机器人侧 Bearer）</label><input id="set-bind" type="password">
+      <label>QQ 群号（成员同步 / 求片默认群）</label><input id="set-qq-group" placeholder="100000000">
+      <label>OneBot HTTP 地址（QQ 网关）</label><input id="set-onebot-url" placeholder="http://snowluma:3000">
+      <label>OneBot 访问令牌</label><input id="set-onebot-token" type="password">
+      <label>金币 API 地址</label><input id="set-coin-url" placeholder="https://…（留空隐藏金币）">
+      <label>金币 API 密钥</label><input id="set-coin-secret" type="password">
+    </div>
+  </div>
+  <label style="margin-top:16px">Emby 网址页提示（留空则不显示）</label>
+  <textarea id="set-notice" rows="3" placeholder="💡 **请使用各设备支持的 Emby 客户端播放** · 服务器地址选上方线路，端口一律填 **443**"
+    style="width:100%;box-sizing:border-box;resize:vertical"></textarea>
+  <p class="sub" style="font-size:11.5px;margin:6px 0 0">支持多行；用 **文字** 加粗；粘贴的 http(s) 链接会自动变成可点击。管理页和 Emby 网址页都能直接改。</p>
+  <label style="margin-top:16px">服务器线路</label>
+  <div id="lines-rows"></div>
+  <button class="btn btn-ghost" id="add-line" style="margin-top:4px">＋ 添加线路</button>
+  <p class="sub" style="font-size:11.5px;margin:8px 0 0">勾选「隐藏线路」的线路在 Emby 网址页会对所有用户显示为模糊状态；已授权用户（及管理员）点击卡片可解锁查看，未授权用户点击会提示需要授权。在上方用户列表点「授权隐藏线路」给指定用户开放。</p>
+</div>
+</div>
+<script>
+(async()=>{
+  const me=await window.jget('/api/me');
+  if(!me.success||!me.data){ location.replace('/login'); return; }
+  if(!me.data.is_admin){ location.replace('/'); return; }
+  const esc=window.esc;
+  const L=()=>document.getElementById('lines-rows');
+  const lineRow=(name='',url='',hidden=false)=>{
+    const div=document.createElement('div'); div.className='line-row';
+    div.innerHTML=`<input placeholder="名称" value="${esc(name)}"><input placeholder="https://地址" value="${esc(url)}">
+      <label style="display:flex;align-items:center;gap:4px;font-size:11.5px;color:var(--sub);white-space:nowrap;cursor:pointer;margin:0;flex:none" title="勾选后只有管理员和已授权用户可见">
+        <input type="checkbox" class="line-hidden" style="flex:none;width:auto;min-width:0" ${hidden?'checked':''}>隐藏线路</label>
+      <button class="btn btn-danger" type="button">✕</button>`;
+    div.querySelector('button').onclick=()=>div.remove();
+    return div;
+  };
+  const s=await window.jget('/api/admin/settings');
+  const c=s.data||{};
+  document.getElementById('set-site').value=c.site_name||'';
+  document.getElementById('set-register').checked=!!c.register_enabled;
+  document.getElementById('set-demo').checked=!!c.demo;
+  document.getElementById('set-moontv-url').value=c.moontv_url||'';
+  document.getElementById('set-moontv-desc').value=c.moontv_desc||'';
+  document.getElementById('set-emby-api').value=c.emby_api_base||'';
+  document.getElementById('set-emby-pub').value=c.emby_public_base||'';
+  document.getElementById('set-emby-key').value=c.emby_api_key||'';
+  document.getElementById('set-template').value=c.emby_template_user_id||'';
+  document.getElementById('set-bind').value=c.bind_secret||'';
+  document.getElementById('set-qq-group').value=c.qq_group_id||'';
+  document.getElementById('set-onebot-url').value=c.onebot_http_url||'';
+  document.getElementById('set-onebot-token').value=c.onebot_access_token||'';
+  document.getElementById('set-coin-url').value=c.coin_api_url||'';
+  document.getElementById('set-coin-secret').value=c.coin_api_secret||'';
+  document.getElementById('set-notice').value=c.lines_notice||'';
+  (c.lines||[]).forEach(l=>L().appendChild(lineRow(l.name,l.url,!!l.hidden)));
+  if(!(c.lines||[]).length) L().appendChild(lineRow());
+  document.getElementById('add-line').onclick=()=>L().appendChild(lineRow());
+  document.getElementById('save-set').onclick=async()=>{
+    const msg=document.getElementById('set-msg'), b=document.getElementById('save-set');
+    msg.textContent='';
+    const lines=[...L().querySelectorAll('.line-row')].map(r=>{
+      const i=r.querySelectorAll('input');
+      return {name:i[0].value.trim(),url:i[1].value.trim(),hidden:r.querySelector('.line-hidden').checked};
+    }).filter(l=>l.name&&l.url);
+    b.disabled=true; b.textContent='保存中…';
+    try{
+      const r2=await fetch('/api/admin/settings',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({
+          site_name:document.getElementById('set-site').value.trim(),
+          register_enabled:document.getElementById('set-register').checked,
+          demo:document.getElementById('set-demo').checked,
+          moontv_url:document.getElementById('set-moontv-url').value.trim(),
+          moontv_desc:document.getElementById('set-moontv-desc').value.trim(),
+          emby_api_base:document.getElementById('set-emby-api').value.trim(),
+          emby_public_base:document.getElementById('set-emby-pub').value.trim(),
+          emby_api_key:document.getElementById('set-emby-key').value.trim(),
+          emby_template_user_id:document.getElementById('set-template').value.trim(),
+          bind_secret:document.getElementById('set-bind').value.trim(),
+          qq_group_id:document.getElementById('set-qq-group').value.trim(),
+          onebot_http_url:document.getElementById('set-onebot-url').value.trim(),
+          onebot_access_token:document.getElementById('set-onebot-token').value.trim(),
+          coin_api_url:document.getElementById('set-coin-url').value.trim(),
+          coin_api_secret:document.getElementById('set-coin-secret').value.trim(),
+          lines_notice:document.getElementById('set-notice').value.trim(),
+          lines,
+        })});
+      const d=await r2.json();
+      msg.textContent=d.success?('✓ '+d.message):(d.message||'保存失败');
+    }catch(e){ msg.textContent='网络错误，请重试'; }
+    b.disabled=false; b.textContent='保存设置';
+  };
+})();
+</script>
+</body>
+</html>

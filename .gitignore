@@ -1,0 +1,11 @@
+﻿data/
+.env
+.env.*
+*.db
+*.db-*
+*.sqlite*
+*.log
+__pycache__/
+*.pyc
+frps/frps.toml
+.DS_Store

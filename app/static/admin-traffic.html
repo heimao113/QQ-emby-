@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8C%B8%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="/common.css?v=8">
+<script src="/wallpaper.js?v=8"></script>
+<script src="/nav.js?v=8"></script>
+<title>播放与流量 · HEIMAOのEMBY</title>
+</head>
+<body data-page="admin-traffic">
+<div id="sidebar"></div>
+<div class="main">
+<h1 class="page-title">📊 播放与流量</h1>
+
+<div class="card">
+  <div class="sec-title"><h2 style="font-size:15px">实时会话</h2><span class="sub" id="sess-meta"></span>
+    <button class="btn btn-ghost" id="sess-refresh" style="margin-left:auto">刷新</button></div>
+  <div id="sess-list"><div class="loading">加载中…</div></div>
+</div>
+
+<div class="card" style="margin-top:18px">
+  <div class="sec-title"><h2 style="font-size:15px">用户流量</h2><span class="sub">来自 nginx 访问日志（按真实发送字节统计，含直连/串流/转码全部媒体请求）</span>
+    <button class="btn btn-ghost" id="traffic-refresh" style="margin-left:auto">刷新</button></div>
+  <div id="traffic-trend" style="margin:2px 0 12px"></div>
+  <div id="traffic-live" style="margin-bottom:8px;font-size:12px;color:var(--sub);font-weight:700"></div>
+  <div style="overflow-x:auto">
+  <div class="table-wrapper" tabindex="0" role="region" aria-label="数据表格"><table id="traffic-tbl"><thead><tr><th>用户</th><th>Emby</th><th>状态</th><th>实时速度</th><th>今日</th><th>本周</th><th>近30天</th><th>最近活跃</th></tr></thead><tbody>
+    <tr><td colspan="8" class="loading">加载中…</td></tr></tbody></table></div>
+  </div>
+  <p class="sub" style="font-size:11px;margin-top:8px">「未识别」是日志里无法对应到 Emby 账号的请求流量（例如未携带 DeviceId/api_key 的直链下载或其它扫描请求）。</p>
+</div>
+</div>
+<script>
+(async()=>{
+  const me=await window.jget('/api/me');
+  if(!me.success||!me.data){ location.replace('/login'); return; }
+  if(!me.data.is_admin){ location.replace('/'); return; }
+  const esc=window.esc;
+  const fmt=b=>{
+    if(b==null||isNaN(b)) return '—';
+    if(b>=1073741824) return (b/1073741824).toFixed(2)+' GB';
+    if(b>=1048576) return (b/1048576).toFixed(1)+' MB';
+    if(b>=1024) return (b/1024).toFixed(0)+' KB';
+    return b+' B';
+  };
+  const fmtSpd=b=>!b?'—':b>=1048576?(b/1048576).toFixed(1)+' MB/s':(b/1024).toFixed(0)+' KB/s';
+  const ago=ts=>{
+    if(!ts) return '—';
+    const s=Math.max(0,Math.floor(Date.now()/1000-ts));
+    if(s<60) return s+' 秒前';
+    if(s<3600) return Math.floor(s/60)+' 分钟前';
+    if(s<86400) return Math.floor(s/3600)+' 小时前';
+    return Math.floor(s/86400)+' 天前';
+  };
+
+  // ---------- 用户流量 + 最近 7 天趋势 ----------
+  const loadTraffic=async()=>{
+    const tb=document.querySelector('#traffic-tbl tbody');
+    try{
+      const r=await window.jget('/api/admin/traffic');
+      const d=r.data||{rows:[],unknown:null,live:{}};
+      const rows=d.rows||[], live=d.live||{}, unk=d.unknown||null;
+      const box=document.getElementById('traffic-live');
+      if(box){
+        const playing=rows.filter(u=>u.speed>0).length;
+        box.innerHTML = live.stale
+          ? '<span style="color:var(--warn)">采集器未上报（检查面板容器与 nginx 日志挂载）</span>'
+          : `🟢 实时总速度 <b style="color:var(--pink)">${fmtSpd(live.total_speed)}</b> · 正在播放 ${playing} 人 · 来源 ${esc(live.source||'')}${live.ts?' · 更新于 '+ago(live.ts):''}`;
+      }
+      if(!rows.length && !unk){ tb.innerHTML='<tr><td colspan="8" class="loading">暂无数据（用户播放后开始统计）</td></tr>'; return; }
+      let html = rows.map(u=>{
+        const s = u.speed || 0;
+        const st = u.online
+          ? '<span class="badge badge-on">在线</span>'
+          : (u.bound ? '<span class="badge" style="background:rgba(140,151,174,.18);color:var(--sub)">离线</span>'
+                     : '<span class="badge" style="background:rgba(192,138,46,.18);color:var(--warn)">未绑定面板</span>');
+        return `<tr><td>${esc(u.username||'—')}</td><td>${esc(u.emby_username)||'-'}</td><td>${st}</td>
+         <td>${s?('<b style="color:var(--blue,#5b8fc9)">'+fmtSpd(s)+'</b>'):'<span style="color:var(--sub)">—</span>'}</td>
+         <td><b style="color:var(--pink)">${fmt(u.today)}</b></td><td>${fmt(u.week)}</td><td>${fmt(u.month)}</td>
+         <td style="font-size:11.5px;color:var(--sub)">${ago(u.last_seen)}</td></tr>`;
+      }).join('');
+      if(unk && (unk.today||unk.week||unk.month||unk.speed)){
+        html += `<tr><td style="color:var(--sub)">未识别</td><td>—</td><td><span class="badge" style="background:rgba(140,151,174,.18);color:var(--sub)">未匹配</span></td>
+          <td>${unk.speed?('<b style="color:var(--sub)">'+fmtSpd(unk.speed)+'</b>'):'<span style="color:var(--sub)">—</span>'}</td>
+          <td>${fmt(unk.today)}</td><td>${fmt(unk.week)}</td><td>${fmt(unk.month)}</td><td>—</td></tr>`;
+      }
+      tb.innerHTML=html;
+    }catch(e){ tb.innerHTML='<tr><td colspan="8" class="loading">加载失败</td></tr>'; }
+  };
+  const loadTrend=async()=>{
+    const box=document.getElementById('traffic-trend');
+    if(!box) return;
+    try{
+      const r=await window.jget('/api/admin/traffic/trend?days=7');
+      const d=(r&&r.data)||{days:[]};
+      const rows=d.days||[];
+      if(!rows.length){ box.innerHTML=''; return; }
+      const max=Math.max(...rows.map(x=>x.bytes),1);
+      const W=640,H=124,L=8,R=8,T=12,B=24;
+      const bw=(W-L-R)/rows.length;
+      const td=new Date();
+      const today=td.getFullYear()+'-'+String(td.getMonth()+1).padStart(2,'0')+'-'+String(td.getDate()).padStart(2,'0');
+      const bars=rows.map((x,i)=>{
+        const h=Math.max(2,(x.bytes/max)*(H-T-B));
+        const x0=L+i*bw+bw*0.18, w=bw*0.64, y=H-B-h;
+        const isToday=x.ymd===today;
+        return `<g><title>${x.ymd} · ${fmt(x.bytes)}</title>
+          <rect x="${x0.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="3"
+            fill="${isToday?'var(--pink)':'url(#tg)'}" opacity="${isToday?1:.85}"></rect>
+          <text x="${(x0+w/2).toFixed(1)}" y="${H-8}" text-anchor="middle" font-size="9" fill="var(--sub)">${x.ymd.slice(5)}</text></g>`;
+      }).join('');
+      box.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:2px">
+          <span style="font-size:11.5px;color:var(--sub);font-weight:700">近 7 天播放流量</span>
+          <span style="font-size:11.5px;color:var(--sub)">合计 <b style="color:var(--pink)">${fmt(d.total||0)}</b></span></div>
+        <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block">
+          <defs><linearGradient id="tg" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#7FA9FF" stop-opacity=".9"/>
+            <stop offset="1" stop-color="#7FA9FF" stop-opacity=".3"/></linearGradient></defs>${bars}</svg>`;
+    }catch(e){ box.innerHTML=''; }
+  };
+
+  // ---------- 正在播放（Emby 会话明细） ----------
+  const fmtTicks=t=>{
+    if(!t) return '--:--';
+    const s=Math.floor(t/10000000);
+    const h=Math.floor(s/3600), m=Math.floor(s%3600/60), ss=String(s%60).padStart(2,'0');
+    return (h?String(h)+':':'')+String(m).padStart(h?2:1,'0')+':'+ss;
+  };
+  const loadSessions=async()=>{
+    const box=document.getElementById('sess-list');
+    if(!box) return;
+    try{
+      const r=await window.jget('/api/admin/sessions');
+      if(!r.success){ box.innerHTML='<div class="loading">'+esc(r.message||'加载失败')+'</div>'; return; }
+      const d=r.data||{}, rows=d.sessions||[];
+      document.getElementById('sess-meta').textContent = rows.length ? `${rows.length} 个会话在播` : '当前没有人观看';
+      if(!rows.length){ box.innerHTML='<div class="loading">当前没有正在播放的会话</div>'; return; }
+      box.innerHTML='<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px">'+
+        rows.map(x=>{
+          const pct=x.percent==null?0:Math.min(100,x.percent);
+          const ep=x.season&&x.number?` S${String(x.season).padStart(2,'0')}E${String(x.number).padStart(2,'0')}`:'';
+          const method=x.method==='Transcode'?'转码':x.method==='DirectStream'?'串流':'直连';
+          const mbadge=x.transcoding
+            ?'<span class="badge" style="background:rgba(192,138,46,.18);color:var(--warn)">'+method+'</span>'
+            :'<span class="badge badge-on">'+method+'</span>';
+          const paused=x.paused?'<span class="badge" style="background:rgba(140,151,174,.18);color:var(--sub)">暂停</span>':'';
+          const title=(x.title||'未知内容')+ep;
+          return `<div class="chip" style="margin:0;padding:12px 14px">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+              <b style="font-size:13px">${esc(x.user)}</b>${mbadge}${paused}
+              <span style="margin-left:auto;font-size:11px;color:var(--sub)">${esc(x.client)}${x.device?' · '+esc(x.device):''}</span>
+            </div>
+            <div style="font-size:12.5px;font-weight:800;margin:5px 0 2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(title)}">
+              ${esc(x.title||'未知内容')}<span style="color:var(--sub);font-weight:600">${ep}</span></div>
+            <div style="font-size:11px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.episode||'')}</div>
+            <div style="height:5px;background:#ffffff14;border-radius:99px;overflow:hidden;margin:8px 0 4px">
+              <div style="width:${pct}%;height:100%;background:${x.paused?'var(--sub)':'linear-gradient(90deg,#f472a0,#7FA9FF)'};border-radius:99px"></div></div>
+            <div style="display:flex;justify-content:space-between;gap:8px;font-size:11px;color:var(--sub);font-variant-numeric:tabular-nums">
+              <span>${fmtTicks(x.position)} / ${fmtTicks(x.duration)}</span>
+              <span>${x.bitrate?(x.bitrate/1000000).toFixed(1)+' Mbps':''}${x.speed?' · '+fmtSpd(x.speed):''}</span></div>
+            <div style="font-size:10.5px;color:var(--sub);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">📱 ${esc(x.ip||'')}</div>
+          </div>`;
+        }).join('')+'</div>';
+    }catch(e){ box.innerHTML='<div class="loading">加载失败</div>'; }
+  };
+
+  await loadTraffic(); await loadTrend(); await loadSessions();
+  document.getElementById('traffic-refresh').onclick=()=>{ loadTraffic(); loadTrend(); };
+  document.getElementById('sess-refresh').onclick=loadSessions;
+  setInterval(loadTraffic, 3000);
+  setInterval(loadSessions, 5000);
+})();
+</script>
+</body>
+</html>

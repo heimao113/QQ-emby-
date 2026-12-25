@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8C%B8%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="/common.css?v=8">
+<script src="/wallpaper.js?v=8"></script>
+<script src="/nav.js?v=8"></script>
+<title>用户管理 · HEIMAOのEMBY</title>
+</head>
+<body data-page="admin">
+<div id="sidebar"></div>
+<div class="main">
+<h1 class="page-title">🛠️ 用户管理</h1>
+<div class="card">
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px">
+    <a class="btn btn-ghost" href="/register" target="_blank">注册页</a>
+    <button class="btn btn-ghost" onclick="location.reload()">刷新</button></div>
+<div class="table-wrapper" tabindex="0" role="region" aria-label="数据表格"><table id="tbl"><thead><tr><th>ID</th><th>用户名</th><th>QQ</th><th>Emby</th><th>状态</th><th>操作</th></tr></thead><tbody></tbody></table></div>
+</div>
+</div>
+<script>
+(async()=>{
+  const me=await window.jget('/api/me');
+  if(!me.success||!me.data){ location.replace('/login'); return; }
+  if(!me.data.is_admin){ location.replace('/'); return; }
+  const esc=window.esc;
+  const load=async()=>{
+    const r=await window.jget('/api/admin/users');
+    const rows=(r.data||[]).map(u=>
+     `<tr><td>${u.id}</td><td>${esc(u.username)}</td><td>${u.qq??'-'}</td><td>${esc(u.emby_username)||'未绑定'}</td>
+      <td><span class="badge ${u.active?'badge-on':'badge-off'}">${u.active?'正常':'已禁用'}</span>${u.can_view_hidden_lines?' <span class="badge" style="background:rgba(127,169,255,.18);color:var(--blue,#5b8fc9)">隐藏线路</span>':''}</td>
+      <td style="display:flex;gap:6px;flex-wrap:wrap">
+        <button class="btn btn-danger" data-act="toggle" data-id="${u.id}">${u.active?'禁用':'启用'}</button>
+        <button class="btn btn-ghost" data-act="admin" data-id="${u.id}" data-flag="${u.is_admin?0:1}">${u.is_admin?'取消管理':'设为管理'}</button>
+        <button class="btn btn-ghost" data-act="lines" data-id="${u.id}" data-flag="${u.can_view_hidden_lines?0:1}">${u.can_view_hidden_lines?'收回隐藏线路':'授权隐藏线路'}</button>
+      </td></tr>`).join('');
+    document.querySelector('#tbl tbody').innerHTML=rows||'<tr><td colspan="6">暂无用户</td></tr>';
+    document.querySelectorAll('#tbl tbody button').forEach(b=>b.addEventListener('click',async()=>{
+      if(b.dataset.act==='lines'){
+        const to = b.dataset.flag==='1';
+        if(!confirm(`确定${to?'授权':'收回'}该用户查看隐藏线路的权限？`)) return;
+        const r2=await fetch(`/api/admin/users/${b.dataset.id}/lines`,{method:'POST',
+          headers:{'Content-Type':'application/json'},body:JSON.stringify({allow:to})});
+        const d=await r2.json();
+        if(!d.success) alert(d.message||'操作失败');
+        load();
+      }else if(b.dataset.act==='admin'){
+        const to = b.dataset.flag==='1';
+        if(!confirm(`确定${to?'设为':'取消'}该用户的管理员权限？`)) return;
+        const r2=await fetch(`/api/admin/users/${b.dataset.id}/admin`,{method:'POST',
+          headers:{'Content-Type':'application/json'},body:JSON.stringify({is_admin:to})});
+        const d=await r2.json();
+        if(!d.success) alert(d.message||'操作失败');
+        load();
+      }else{
+        const r2=await fetch(`/api/admin/users/${b.dataset.id}/toggle`,{method:'POST'});
+        const d=await r2.json();
+        if(!d.success) alert(d.message);
+        load();
+      }
+    }));
+  };
+  await load();
+})();
+</script>
+</body>
+</html>
