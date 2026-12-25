@@ -5,224 +5,259 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8C%B8%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="/common.css?v=8">
+<link rel="stylesheet" href="/common.css?v=9">
+<script src="/wallpaper.js?v=9"></script>
+<script src="/nav.js?v=9"></script>
+<title>Emby 网址 · HEIMAOのEMBY</title>
 <style>
-.line-card.hidden-line{position:relative;display:flex;align-items:center;gap:10px;cursor:pointer;transition:border-color .15s}
-.line-card .line-secret{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0;transition:filter .18s ease,opacity .18s ease}
-.line-card.locked .line-secret{filter:blur(6px);opacity:.55;user-select:none;pointer-events:none}
-.line-card.hidden-line:hover{border-color:var(--pink)}
-.line-card .lock-hint{font-size:11px;font-weight:800;color:var(--pink);white-space:nowrap;flex:none}
+.radar-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.lines-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+.line-tile {
+  background: var(--glass-subtle);
+  border: 1.5px solid var(--line);
+  border-radius: 18px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  transition: transform 0.18s ease, border-color 0.18s ease;
+}
+.line-tile:hover { transform: translateY(-2px); border-color: rgba(236, 72, 153, 0.5); }
+.line-tile.best { border-color: var(--ok); box-shadow: 0 10px 26px -14px rgba(16, 185, 129, 0.45); }
+.line-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.line-name { font-size: 15.5px; font-weight: 900; display: flex; align-items: center; gap: 8px; }
+.line-url-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--input-bg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 8px 10px 8px 12px;
+}
+.line-url-box code {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: 12.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0;
+}
+.line-tile.locked .line-secret { filter: blur(7px); opacity: 0.5; user-select: none; pointer-events: none; }
+.notice-quote {
+  margin-top: 18px;
+  padding: 15px 18px;
+  border-radius: 16px;
+  background: var(--pink-soft);
+  border: 1px solid rgba(236, 72, 153, 0.3);
+  border-left: 4px solid var(--pink);
+  font-size: 13.5px;
+  line-height: 1.65;
+}
 </style>
-<script src="/wallpaper.js?v=8"></script>
-<script src="/nav.js?v=8"></script>
-<title>Emby网址 · HEIMAOのEMBY</title>
 </head>
 <body data-page="lines">
-<div id="sidebar"></div>
-<div class="main">
-<h1 class="page-title">🌐 Emby 网址</h1>
-<div class="card"><div class="sec-title"><h2 style="font-size:15px">延迟检测（本机）</h2><span class="sub" id="tested-at">使用当前设备测速</span>
-<button class="btn btn-pink" id="retest" style="margin-left:auto">重新测速</button></div>
-<div id="lines" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px"><div class="loading" style="grid-column:1/-1">加载中…</div></div>
-<p style="font-size:11.5px;color:var(--sub);margin-top:12px">延迟由你当前使用的设备实时测出，更接近实际播放体验；登录 Emby 客户端时选择延迟最低的线路即可。</p>
-<div class="chip" id="notice-box" style="display:none;margin-top:14px;border-color:var(--pink);background:var(--pink-soft,#ffe9f2)">
-  <div id="notice-view" style="display:flex;gap:12px;align-items:flex-start">
-    <div id="notice-text" style="flex:1;min-width:0"></div>
-    <button class="btn btn-ghost" id="notice-edit" type="button"
-      style="display:none;flex:none;padding:5px 10px;font-size:12px">✏️ 编辑</button>
-  </div>
-  <div id="notice-editbox" style="display:none">
-    <textarea id="notice-input" rows="3" placeholder="支持多行；用 **文字** 可以加粗，直接粘贴链接会自动变成可点击"
-      style="width:100%;box-sizing:border-box;resize:vertical"></textarea>
-    <div style="display:flex;gap:8px;align-items:center;margin-top:8px">
-      <button class="btn btn-pink" id="notice-save" type="button" style="padding:6px 14px">保存</button>
-      <button class="btn btn-ghost" id="notice-cancel" type="button" style="padding:6px 14px">取消</button>
-      <span id="notice-msg" style="font-size:12px;color:var(--sub)"></span>
+<header id="sidebar"></header>
+<main class="main">
+  <h1 class="page-title">🌐 Emby 线路雷达</h1>
+
+  <section class="card">
+    <div class="radar-hero">
+      <div>
+        <h2 style="font-size:17px;font-weight:900">本机实时延迟探测</h2>
+        <div class="sub" id="tested-at" style="margin-top:4px">正在从你当前设备测速…</div>
+      </div>
+      <button class="btn btn-pink" id="retest" type="button">⚡ 重新测速</button>
     </div>
-  </div>
-</div>
-</div>
-</div>
+
+    <div class="lines-grid" id="lines"><div class="loading" style="grid-column:1/-1">加载线路中…</div></div>
+
+    <div class="notice-quote" id="notice-box" style="display:none">
+      <div id="notice-view" style="display:flex;gap:12px;align-items:flex-start">
+        <div id="notice-text" style="flex:1;min-width:0"></div>
+        <button class="btn btn-ghost" id="notice-edit" type="button" style="display:none;padding:5px 12px;font-size:12px">✏️ 编辑</button>
+      </div>
+      <div id="notice-editbox" style="display:none">
+        <textarea id="notice-input" rows="3" placeholder="支持 **加粗** 与自动链接"></textarea>
+        <div style="display:flex;gap:8px;align-items:center;margin-top:8px">
+          <button class="btn btn-pink" id="notice-save" type="button" style="padding:6px 14px">保存</button>
+          <button class="btn btn-ghost" id="notice-cancel" type="button" style="padding:6px 14px">取消</button>
+          <span id="notice-msg" class="sub"></span>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
 <script>
 let notice = '', isAdmin = false, CAN_UNLOCK = false;
 let LINES = [], LOCAL = {}, TESTED_AT = 0, TESTING = false;
 const UNLOCKED = new Set();
-async function probeOnce(url){
-  let u;
-  try { u = new URL(url, location.href); } catch(e){ return null; }
-  u.searchParams.set('_probe', Date.now().toString(36)+Math.random().toString(36).slice(2,8));
-  const ctrl = new AbortController();
-  const timer = setTimeout(()=>ctrl.abort(), 7000);
-  const t0 = performance.now();
-  try{
-    // 用 GET：部分线路/CDN 对 HEAD 会返回 404 或直接断开，GET 才是客户端真实访问方式
-    await fetch(u.toString(), {method:'GET', mode:'no-cors', cache:'no-store',
-      credentials:'omit', redirect:'follow', signal:ctrl.signal});
-    return Math.round(performance.now() - t0);
-  }catch(e){ return null; }
-  finally{ clearTimeout(timer); }
+
+function copyUrl(url, ev) {
+  if (ev) ev.stopPropagation();
+  navigator.clipboard.writeText(url).then(() => window.showToast('已复制线路：' + url));
 }
-async function probeLine(url){
-  const got = [];
-  let fails = 0;
-  // 最多 4 次；拿到 2 个成功样本就提前结束。线路 DNS 有多个节点时，
-  // 个别节点可能 TLS 握手失败/超时，不能因为一两次失败就判整条线路不可达
-  for(let i=0;i<4;i++){
+async function probeOnce(url) {
+  let u;
+  try { u = new URL(url, location.href); } catch (e) { return null; }
+  u.searchParams.set('_probe', Date.now().toString(36) + Math.random().toString(36).slice(2, 8));
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 7000);
+  const t0 = performance.now();
+  try {
+    await fetch(u.toString(), { method: 'GET', mode: 'no-cors', cache: 'no-store', credentials: 'omit', redirect: 'follow', signal: ctrl.signal });
+    return Math.round(performance.now() - t0);
+  } catch (e) { return null; } finally { clearTimeout(timer); }
+}
+async function probeLine(url) {
+  const got = []; let fails = 0;
+  for (let i = 0; i < 4; i++) {
     const ms = await probeOnce(url);
-    if(ms===null){ fails++; continue; }
+    if (ms === null) { fails++; continue; }
     got.push(ms);
-    if(got.length>=2) break;
+    if (got.length >= 2) break;
   }
   const total = got.length + fails;
-  if(!got.length) return {ok:false, ms:null, fails, total};
-  // 第 1 个成功样本可能包含 DNS/TLS 建连，有后续样本时丢弃它
-  const measured = (got.length > 1 ? got.slice(1) : got).slice().sort((a,b)=>a-b);
-  return {ok:true, ms:measured[Math.floor(measured.length/2)], fails, total};
+  if (!got.length) return { ok: false, ms: null, fails, total };
+  const m = (got.length > 1 ? got.slice(1) : got).slice().sort((a, b) => a - b);
+  return { ok: true, ms: m[Math.floor(m.length / 2)], fails, total };
 }
-function fmtNotice(t){
+function fmtNotice(t) {
   const linkify = s => s.replace(/(https?:\/\/[^\s<]+)/g, u => {
     let trail = '';
     while (/[),.;!?，。；！？]$/.test(u)) { trail = u.slice(-1) + trail; u = u.slice(0, -1); }
     return `<a href="${u}" target="_blank" rel="noopener">${u}</a>${trail}`;
   });
-  return t.split(/\r?\n/).map(line =>
-    linkify(window.esc(line).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>'))
-  ).join('<br>');
+  return t.split(/\r?\n/).map(line => linkify(window.esc(line).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>'))).join('<br>');
 }
-function drawNotice(){
+function drawNotice() {
   const box = document.getElementById('notice-box');
   if (!notice.trim()) { box.style.display = 'none'; return; }
   box.style.display = 'block';
   document.getElementById('notice-text').innerHTML = fmtNotice(notice);
-  document.getElementById('notice-edit').style.display = isAdmin ? 'block' : 'none';
+  document.getElementById('notice-edit').style.display = isAdmin ? 'inline-flex' : 'none';
 }
-function tone(ms){ return ms<200?'ms-ok':ms<500?'ms-mid':'ms-dead'; }
-function badge(r){
-  if(!r || r.ok===undefined || r.ok===null) return '<span class="ms ms-unk">未测速</span>';
-  if(!r.ok) return '<span class="ms ms-dead">不可达</span>';
-  const warn = r.fails ? `<span title="${r.total} 次探测中 ${r.fails} 次失败，线路节点不稳定" style="margin-left:4px;color:var(--warn);cursor:help">⚠</span>` : '';
-  return `<span class="ms ${tone(r.ms)}">${r.ms} ms</span>${warn}`;
+function badge(r) {
+  if (!r || r.ok == null) return '<span class="ms ms-unk">未测速</span>';
+  if (!r.ok) return '<span class="ms ms-dead">不可达</span>';
+  const cls = r.ms < 200 ? 'ms-ok' : r.ms < 500 ? 'ms-mid' : 'ms-dead';
+  return `<span class="ms ${cls}">${r.ms} ms</span>`;
 }
-function localResult(l){ return (l.url && LOCAL[l.url]) || {ok:null, ms:null}; }
-function copyUrl(url, ev){
-  if(ev) ev.stopPropagation();
-  navigator.clipboard.writeText(url).then(()=>window.showToast && window.showToast('已复制线路：' + url));
-}
-function lineCard(l, idx){
-  if(!l.hidden){
-    const res = localResult(l);
-    const bt = (TESTING && l.url && !LOCAL[l.url]) ? '<span class="ms ms-unk">测速中…</span>' : badge(res);
-    return `<div class="chip line-card" style="display:flex;flex-direction:column;gap:8px;margin-bottom:0">
-      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-        <span>🛰️</span><b style="font-size:14px">${window.esc(l.name)}</b>${bt}
-        <button class="btn btn-ghost" type="button" style="margin-left:auto;padding:4px 11px;font-size:11.5px" onclick="copyUrl('${window.esc(l.url)}', event)">复制</button>
-      </div>
-      <div style="font-size:12px;color:var(--sub);font-family:ui-monospace,Consolas,monospace;word-break:break-all;padding:6px 10px;border-radius:10px;background:var(--glass-subtle);border:1px solid var(--line)">${window.esc(l.url)}</div>
-    </div>`;
+function bestUrl() {
+  let best = null, min = Infinity;
+  for (const l of LINES) {
+    if (l.hidden && !CAN_UNLOCK) continue;
+    const r = l.url && LOCAL[l.url];
+    if (r && r.ok && r.ms < min) { min = r.ms; best = l.url; }
   }
-  const can = CAN_UNLOCK;
-  const key = l.url || l.id || ('line-'+idx);
-  const opened = can && UNLOCKED.has(key);
-  const name = can ? window.esc(l.name) : '隐藏线路';
-  const url = can ? window.esc(l.url) : '••••••••••••';
-  const res = localResult(l);
-  const bt = can
-    ? ((TESTING && l.url && !LOCAL[l.url]) ? '<span class="ms ms-unk">测速中…</span>' : badge(res))
-    : '<span class="ms ms-unk">🔒 待授权</span>';
-  return `<div class="chip line-card hidden-line ${opened?'':'locked'}" data-can="${can?1:0}" data-key="${window.esc(key)}" style="display:flex;flex-direction:column;gap:8px;margin-bottom:0;align-items:stretch" title="${can?'点击解锁/锁定':'联系管理员授权后查看'}">
-    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-      <span class="line-lock">${opened?'🔓':'🔒'}</span>
-      <span class="line-secret"><b>${name}</b>${bt}</span>
-      <span class="lock-hint" style="margin-left:auto">${can?(opened?'🔒 点击锁定':'🔓 点击解锁'):'🔒 需授权'}</span>
-    </div>
-    <div class="line-secret" style="font-size:12px;color:var(--sub);font-family:ui-monospace,Consolas,monospace;word-break:break-all;padding:6px 10px;border-radius:10px;background:var(--glass-subtle);border:1px solid var(--line)">${url}</div>
-  </div>`;
+  return best;
 }
-function render(){
+function render() {
   const box = document.getElementById('lines');
-  box.innerHTML=LINES.length?LINES.map((l,i)=>lineCard(l,i)).join('')
-   :'<div class="loading">暂无可用线路</div>';
-  box.querySelectorAll('.line-card.hidden-line').forEach(el=>{
-    el.addEventListener('click',()=>{
-      if(el.dataset.can!=='1'){
-        alert('该线路已隐藏，需要管理员授权后才能查看');
-        return;
-      }
-      const key = el.dataset.key;
-      const locked = el.classList.toggle('locked');
-      if(locked) UNLOCKED.delete(key); else UNLOCKED.add(key);
-      el.querySelector('.line-lock').textContent=locked?'🔒':'🔓';
-      el.querySelector('.lock-hint').textContent=locked?'🔓 点击解锁':'🔒 点击锁定';
+  const best = bestUrl();
+  box.innerHTML = LINES.length ? LINES.map((l, idx) => {
+    const r = (l.url && LOCAL[l.url]) || null;
+    const bt = (TESTING && l.url && !LOCAL[l.url]) ? '<span class="ms ms-unk">测速中…</span>' : badge(r);
+    if (!l.hidden) {
+      const isBest = best && l.url === best;
+      return `<div class="line-tile ${isBest ? 'best' : ''}">
+        <div class="line-head">
+          <div class="line-name">🛰️ ${window.esc(l.name)} ${isBest ? '<span class="badge badge-on">最快</span>' : ''}</div>
+          ${bt}
+        </div>
+        <div class="line-url-box">
+          <code title="${window.esc(l.url)}">${window.esc(l.url)}</code>
+          <button class="btn btn-ghost" type="button" style="padding:5px 12px;font-size:12px" onclick="copyUrl('${window.esc(l.url)}', event)">复制</button>
+        </div>
+      </div>`;
+    }
+    const key = l.url || ('line-' + idx);
+    const opened = CAN_UNLOCK && UNLOCKED.has(key);
+    const name = CAN_UNLOCK ? window.esc(l.name) : '隐藏线路';
+    const url = CAN_UNLOCK ? window.esc(l.url) : '••••••••••••••••••••';
+    return `<div class="line-tile hidden-line ${opened ? '' : 'locked'}" data-can="${CAN_UNLOCK ? 1 : 0}" data-key="${window.esc(key)}" style="cursor:pointer">
+      <div class="line-head">
+        <div class="line-name"><span>${opened ? '🔓' : '🔒'}</span><span class="line-secret">${name}</span></div>
+        ${CAN_UNLOCK ? bt : '<span class="ms ms-unk">需授权</span>'}
+      </div>
+      <div class="line-url-box">
+        <code class="line-secret">${url}</code>
+        ${opened ? `<button class="btn btn-ghost" type="button" style="padding:5px 12px;font-size:12px" onclick="copyUrl('${window.esc(l.url)}', event)">复制</button>` : `<span class="sub" style="color:var(--pink);font-weight:800;white-space:nowrap">${CAN_UNLOCK ? '点击解锁' : '联系管理员'}</span>`}
+      </div>
+    </div>`;
+  }).join('') : '<div class="loading" style="grid-column:1/-1">暂无可用线路</div>';
+
+  box.querySelectorAll('.hidden-line').forEach(el => {
+    el.addEventListener('click', () => {
+      if (el.dataset.can !== '1') { window.showToast('该线路需要管理员授权查看', 'err'); return; }
+      const k = el.dataset.key;
+      if (UNLOCKED.has(k)) UNLOCKED.delete(k); else UNLOCKED.add(k);
+      render();
     });
   });
-  const el = document.getElementById('tested-at');
-  el.textContent = TESTING ? '正在从你的设备测速…'
-    : TESTED_AT ? '本机测速：'+new Date(TESTED_AT*1000).toLocaleString('zh-CN',{hour12:false})+' · 仅供参考'
-    : '尚未测速 · 点右边按钮开始';
+
+  document.getElementById('tested-at').textContent = TESTING
+    ? '正在从你当前设备并发测速…'
+    : TESTED_AT ? '本机测速完成于 ' + new Date(TESTED_AT * 1000).toLocaleTimeString('zh-CN', { hour12: false }) + ' · 推荐选择绿标最快线路'
+    : '点击右侧按钮开始测速';
 }
-async function runLocalTest(){
-  if(TESTING) return;
-  const urls = [...new Set(LINES.filter(l=>l.url).map(l=>l.url))];
-  if(!urls.length){ TESTED_AT = Math.floor(Date.now()/1000); render(); return; }
+async function runLocalTest() {
+  if (TESTING) return;
+  const urls = [...new Set(LINES.filter(l => l.url).map(l => l.url))];
   TESTING = true; LOCAL = {}; TESTED_AT = 0;
   const b = document.getElementById('retest');
   b.disabled = true; b.textContent = '测速中…';
   render();
-  try{
-    await Promise.all(urls.map(async url=>{
-      LOCAL[url] = await probeLine(url);
-      render();   // 每条线路测完立即刷新，慢线路不阻塞其它线路显示
-    }));
-    TESTED_AT = Math.floor(Date.now()/1000);
+  try {
+    await Promise.all(urls.map(async u => { LOCAL[u] = await probeLine(u); render(); }));
+    TESTED_AT = Math.floor(Date.now() / 1000);
   } finally {
-    TESTING = false;
-    b.disabled = false; b.textContent = '重新测速';
-    render();
+    TESTING = false; b.disabled = false; b.textContent = '⚡ 重新测速'; render();
   }
 }
-(async()=>{
-  const [r, me] = await Promise.all([
-    window.jget('/api/lines'),
-    fetch('/api/me').then(x=>x.json()).catch(()=>({}))
-  ]);
+
+(async () => {
+  const [r, me] = await Promise.all([window.jget('/api/lines'), fetch('/api/me').then(x => x.json()).catch(() => ({}))]);
   isAdmin = !!(me && me.data && me.data.is_admin);
-  const d=r.data||{lines:[],tested_at:null};
-  CAN_UNLOCK = d.can_unlock !== undefined ? !!d.can_unlock
-    : !!(isAdmin || (me && me.data && me.data.can_view_hidden_lines));
+  const d = r.data || {};
+  CAN_UNLOCK = d.can_unlock !== undefined ? !!d.can_unlock : !!(isAdmin || (me && me.data && me.data.can_view_hidden_lines));
   notice = d.notice || '';
   drawNotice();
   LINES = d.lines || [];
   render();
   runLocalTest();
-  document.getElementById('notice-edit').addEventListener('click',()=>{
-    document.getElementById('notice-input').value=notice;
-    document.getElementById('notice-msg').textContent='';
-    document.getElementById('notice-view').style.display='none';
-    document.getElementById('notice-editbox').style.display='block';
-    document.getElementById('notice-input').focus();
-  });
-  document.getElementById('notice-cancel').addEventListener('click',()=>{
-    document.getElementById('notice-editbox').style.display='none';
-    document.getElementById('notice-view').style.display='flex';
-  });
-  document.getElementById('notice-save').addEventListener('click',async()=>{
-    const b=document.getElementById('notice-save'), msg=document.getElementById('notice-msg');
-    const text=document.getElementById('notice-input').value.trim();
-    b.disabled=true; b.textContent='保存中…'; msg.textContent='';
-    try{
-      const r2=await fetch('/api/admin/settings',{method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({lines_notice:text})});
-      const d2=await r2.json();
-      if(d2.success){
-        notice=text;
-        document.getElementById('notice-editbox').style.display='none';
-        document.getElementById('notice-view').style.display='flex';
-        drawNotice();
-      } else msg.textContent=d2.message||'保存失败';
-    }catch(e){ msg.textContent='网络错误，请重试'; }
-    b.disabled=false; b.textContent='保存';
-  });
-  document.getElementById('retest').addEventListener('click',()=>runLocalTest());
+
+  document.getElementById('notice-edit').onclick = () => {
+    document.getElementById('notice-input').value = notice;
+    document.getElementById('notice-view').style.display = 'none';
+    document.getElementById('notice-editbox').style.display = 'block';
+  };
+  document.getElementById('notice-cancel').onclick = () => {
+    document.getElementById('notice-editbox').style.display = 'none';
+    document.getElementById('notice-view').style.display = 'flex';
+  };
+  document.getElementById('notice-save').onclick = async () => {
+    const text = document.getElementById('notice-input').value.trim();
+    const r2 = await fetch('/api/admin/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lines_notice: text }) });
+    const d2 = await r2.json();
+    if (d2.success) { notice = text; document.getElementById('notice-editbox').style.display = 'none'; document.getElementById('notice-view').style.display = 'flex'; drawNotice(); window.showToast('公告已保存'); }
+    else document.getElementById('notice-msg').textContent = d2.message || '保存失败';
+  };
+  document.getElementById('retest').onclick = runLocalTest;
 })();
 </script>
 </body>

@@ -5,257 +5,378 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8C%B8%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="/common.css?v=8">
-<script src="/wallpaper.js?v=8"></script>
-<script src="/nav.js?v=8"></script>
+<link rel="stylesheet" href="/common.css?v=9">
+<script src="/wallpaper.js?v=9"></script>
+<script src="/nav.js?v=9"></script>
 <title>首页 · HEIMAOのEMBY</title>
+<style>
+/* 全新 Bento Hero 视窗 */
+.hero-bento {
+  display: grid;
+  grid-template-columns: 1.65fr 1fr;
+  gap: 18px;
+  margin-bottom: 22px;
+}
+.hero-main {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 18px;
+  position: relative;
+  overflow: hidden;
+  margin-bottom: 0;
+}
+.hero-main::after {
+  content: "";
+  position: absolute;
+  top: -60px;
+  right: -60px;
+  width: 240px;
+  height: 240px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(236, 72, 153, 0.22), transparent 70%);
+  pointer-events: none;
+}
+.hero-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--ok);
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(16, 185, 129, 0.28);
+  padding: 4px 12px;
+  border-radius: 999px;
+  width: fit-content;
+}
+.hero-heading {
+  font-size: clamp(24px, 3vw, 34px);
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  margin-top: 10px;
+  background: linear-gradient(120deg, var(--ink) 20%, var(--pink) 70%, var(--blue) 100%);
+  -webkit-background-clip: text;
+  color: transparent;
+}
+.hero-desc {
+  font-size: 13.5px;
+  color: var(--sub);
+  margin-top: 6px;
+  font-weight: 600;
+}
+.hero-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.storage-bar-wrap {
+  background: var(--glass-subtle);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 12px 15px;
+}
+.storage-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+.storage-track {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.22);
+  overflow: hidden;
+}
+.storage-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--pink), var(--blue));
+  width: 0%;
+  transition: width 0.8s cubic-bezier(.22, .8, .3, 1);
+}
+
+/* 右侧 2x2 数字矩阵 */
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+}
+.stat-tile {
+  background: var(--glass);
+  backdrop-filter: blur(var(--ani-panel-blur)) saturate(170%);
+  border: 1px solid var(--edge);
+  border-radius: 20px;
+  box-shadow: var(--panel-shadow), var(--inner-glow);
+  padding: 18px 18px 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+.stat-tile:hover { transform: translateY(-3px); border-color: rgba(236, 72, 153, 0.45); }
+.stat-tile .st-top { display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; font-weight: 700; color: var(--sub); }
+.stat-tile .st-ico { width: 32px; height: 32px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; background: var(--pink-soft); font-size: 16px; }
+.stat-tile .st-num { font-size: 28px; font-weight: 900; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; line-height: 1.1; }
+
+/* 横向电影感最近入库 */
+.rail-wrap { position: relative; }
+.latest-rail {
+  display: flex;
+  gap: 14px;
+  overflow-x: auto;
+  padding: 4px 2px 10px;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+.latest-rail::-webkit-scrollbar { display: none; }
+.latest-rail .poster-card { flex: 0 0 156px; scroll-snap-align: start; }
+
+/* 追番剧场区 */
+.sched-top {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 16px;
+  align-items: center;
+  margin-bottom: 16px;
+}
+.wstrip {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 4px 2px;
+}
+.wstrip::-webkit-scrollbar { display: none; }
+.wday {
+  flex: 1;
+  min-width: 72px;
+  padding: 10px 8px;
+  border-radius: 16px;
+  background: var(--glass-subtle);
+  border: 1.5px solid var(--line);
+  text-align: center;
+  cursor: pointer;
+  position: relative;
+  transition: all 0.18s ease;
+}
+.wday:hover { border-color: var(--pink); transform: translateY(-2px); }
+.wday.sel {
+  background: linear-gradient(135deg, var(--pink), var(--blue));
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 10px 22px -10px rgba(236, 72, 153, 0.8);
+}
+.wday.sel .w, .wday.sel .c { color: rgba(255, 255, 255, 0.85); }
+.wday .d { font-size: 18px; font-weight: 900; line-height: 1.1; }
+.wday .w { font-size: 11px; color: var(--sub); font-weight: 700; margin-top: 2px; }
+.wday .c { font-size: 10px; color: var(--sub); }
+.wday.today::after {
+  content: "今";
+  position: absolute;
+  top: -6px;
+  right: -4px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--pink);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.next-banner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  border-radius: 18px;
+  background: var(--glass-subtle);
+  border: 1px solid var(--line);
+  min-width: 270px;
+}
+.next-banner img { width: 46px; height: 64px; border-radius: 10px; object-fit: cover; }
+
+@media (max-width: 960px) {
+  .hero-bento { grid-template-columns: 1fr; }
+  .sched-top { grid-template-columns: 1fr; }
+}
+</style>
 </head>
 <body data-page="index">
-<div id="sidebar"></div>
-<div class="main">
-<h1 class="page-title">🏠 首页</h1>
-<div class="card">
-  <div class="sec-title"><h2>🎬 Emby 实时状态</h2><span class="sub">注册登录后可看完整媒体库</span><span class="sub" id="disk-brief" style="font-size:11.5px;margin-left:12px"></span><span class="sub" id="net-brief" style="font-size:11.5px;margin-left:10px"></span>
-    <a class="btn btn-ghost" style="margin-left:auto" href="/lines.html">Emby网址 →</a></div>
-  <div id="emby-brief"><div class="loading">加载中…</div></div>
-</div>
-<div class="card">
-  <div class="sec-title"><h2>🆕 最近入库</h2><span class="sub">按入库时间 · 最新 12 部</span></div>
-  <div class="latest-strip" id="latest-strip"><div class="loading">加载中…</div></div>
-</div>
-<div class="card">
-  <div class="sec-title"><h2>📅 今日放送</h2><span class="sub" id="sched-meta"></span></div>
-  <div class="wstrip" id="wstrip"><div class="loading">加载中…</div></div>
-  <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:stretch">
-    <div class="chip" style="flex:2;min-width:300px;margin-bottom:0">
-      <div style="display:flex;justify-content:space-between;align-items:center">
-        <div><div style="font-size:11px;color:var(--sub);font-weight:700">现在</div>
-        <div class="tl-clock" style="font-size:30px;font-weight:900;font-variant-numeric:tabular-nums">--:--</div></div>
-        <div id="tl-stats" style="font-size:12px;color:var(--sub);text-align:right"></div>
+<header id="sidebar"></header>
+<main class="main">
+  <!-- Hero Bento 视窗 -->
+  <section class="hero-bento">
+    <div class="card hero-main">
+      <div>
+        <div class="hero-kicker"><span class="pulse-dot"></span><span id="online-badge">正在同步 Emby 状态…</span></div>
+        <h1 class="hero-heading">欢迎来到 HEIMAO 影视空间</h1>
+        <p class="hero-desc">高码率原画直连 · 自动追番入库 · 实时测速选线</p>
       </div>
-      <div class="tl-box" id="timeline" style="position:relative;height:70px;margin-top:4px"></div>
+      <div class="hero-actions">
+        <a class="btn btn-pink" href="/lines.html">🌐 选择最快线路</a>
+        <a class="btn btn-ghost" href="/media.html">🎬 探索媒体库</a>
+        <a class="btn btn-ghost" href="/requests.html">✨ 提交求片</a>
+        <a class="btn btn-ghost" id="moontv-btn" target="_blank" rel="noopener" style="display:none">📺 MoonTV 在线看 →</a>
+      </div>
+      <div class="storage-bar-wrap">
+        <div class="storage-top">
+          <span id="disk-text">💾 媒体库存储加载中…</span>
+          <span id="net-text" style="color:var(--pink)">⬆ 0 B/s · ⬇ 0 B/s</span>
+        </div>
+        <div class="storage-track"><div class="storage-fill" id="disk-fill"></div></div>
+      </div>
     </div>
-    <div class="chip" style="flex:.8;min-width:196px;display:flex;gap:11px;align-items:center;margin-bottom:0" id="next-card">
-      <div class="loading">加载中…</div></div>
-  </div>
-  <a class="moontv-bar" id="moontv-card" target="_blank" rel="noopener">
-    <span class="mv-icon">📺</span>
-    <b style="font-size:13.5px">MoonTV 在线观看</b>
-    <span id="moontv-desc" class="mv-desc">综合媒体站</span>
-    <span class="mv-go">进入 →</span>
-  </a>
-  <div class="sec-title" style="margin-top:18px"><h2 id="wall-title" style="font-size:15px">🌸 今日海报墙</h2><span class="sub" id="wall-sub">按放送时间排序</span></div>
-  <div class="grid-poster" id="posters-top"><div class="loading">加载中…</div></div>
-</div>
-<style>
-/* 星期条 */
-.wstrip{display:flex;gap:10px;overflow-x:auto;padding:6px 2px 12px;scrollbar-width:none}
-.wstrip::-webkit-scrollbar{display:none}
-.wday{flex:1;min-width:64px;background:var(--glass-subtle);border:1.5px solid var(--line);border-radius:14px;
-  padding:9px 4px 7px;text-align:center;position:relative;cursor:pointer;user-select:none;
-  transition:transform .16s ease,border-color .18s ease,background .18s ease}
-.wday:hover{transform:translateY(-2px);border-color:rgba(236,91,153,.4)}
-.wday.sel{border-color:var(--pink);background:var(--pink-soft);box-shadow:0 6px 16px -8px rgba(236,91,153,.45)}
-.wday .d{font-size:17px;font-weight:900;line-height:1.1}
-.wday .w{font-size:10.5px;color:var(--sub);font-weight:700}
-.wday .c{font-size:9.5px;color:var(--sub);margin-top:2px}
-.wday.today .d{color:var(--pink)}
-.wday.today::after{content:"今天";position:absolute;top:-9px;right:4px;background:var(--pink);color:#fff;
-  font-size:9px;padding:1px 6px;border-radius:8px;font-weight:800;transform:rotate(6deg);
-  box-shadow:0 2px 6px -2px var(--pink)}
-/* 时间轴 */
-.tl-box .tl-line{position:absolute;left:6px;right:6px;top:36px;border-top:3px dashed #9fc6f0;border-radius:2px}
-.tl-box .pin{position:absolute;top:12px;transform:translateX(-50%);text-align:center;width:40px;cursor:default}
-.tl-box .pin .t{font-size:9.5px;color:#5b8fc9;font-weight:800;margin-bottom:12px}
-.tl-box .pin .dot{width:12px;height:12px;border-radius:50%;background:#fff;border:3px solid #7cb8ff;margin:0 auto;box-shadow:0 2px 6px rgba(30,60,120,.22)}
-.tl-box .pin.aired .dot{background:#c9c2d8;border-color:#c9c2d8}
-.tl-box .pin.aired .t{color:var(--sub)}
-.tl-box .pin.next .dot{border-color:var(--pink);box-shadow:0 0 0 4px #f472a022}
-.tl-box .plane{position:absolute;top:22px;font-size:17px;transform:translateX(-50%) scaleX(-1);
-  filter:drop-shadow(0 2px 3px rgba(244,114,160,.45))}
-/* MoonTV 通栏细条 */
-.moontv-bar{display:flex;align-items:center;gap:10px;margin-top:12px;padding:10px 16px;border-radius:14px;
-  background:var(--glass);border:1px solid var(--edge);text-decoration:none;color:var(--ink);
-  backdrop-filter:blur(var(--ani-panel-blur)) saturate(150%);
-  -webkit-backdrop-filter:blur(var(--ani-panel-blur)) saturate(150%);
-  box-shadow:var(--panel-shadow);transition:.15s;flex-wrap:wrap}
-.moontv-bar:hover{border-color:var(--pink);transform:translateY(-1px)}
-.moontv-bar .mv-icon{font-size:20px;filter:drop-shadow(0 2px 4px rgba(244,114,160,.35))}
-.moontv-bar .mv-desc{font-size:11.5px;color:var(--sub);font-weight:600;flex:1;min-width:180px;
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.moontv-bar .mv-go{font-size:11.5px;color:var(--pink);font-weight:800}
-/* 下一部 */
-#next-card img{width:46px;height:64px;object-fit:cover;border-radius:10px;background:#00000022;
-  box-shadow:0 6px 14px -8px rgba(0,0,0,.5)}
-#next-card .nx-label{font-size:11px;color:var(--blue,#5b8fc9);font-weight:800}
-#next-card .nx-label b{color:var(--pink)}
-#next-card .nx-title{font-size:13.5px;font-weight:900;margin:2px 0 2px;line-height:1.3}
-#next-card .nx-sub{font-size:11px;color:var(--sub);font-weight:600}
-/* 海报墙补充 */
-.poster .time.und{background:#8b8b9ab0}
-.poster.aired-old .time{opacity:.55}
-.poster .cap-sub{padding:0 8px 9px;margin-top:-6px;font-size:10px;color:var(--sub);font-weight:600;
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-/* 最近入库 */
-.latest-strip{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 6px;scrollbar-width:none}
-.latest-strip::-webkit-scrollbar{display:none}
-.latest-item{flex:none;width:96px}
-.latest-item img{width:96px;height:136px;object-fit:cover;border-radius:12px;background:#00000022;
-  box-shadow:0 6px 16px -10px rgba(0,0,0,.55)}
-.latest-item .nm{font-size:11px;font-weight:700;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.latest-item .yr{font-size:10px;color:var(--sub)}
-</style>
-<script>
-const $=s=>document.querySelector(s);
-const WD=['周日','周一','周二','周三','周四','周五','周六'];
-const toMin=t=>{const[h,m]=t.split(':').map(Number);return h*60+ +m};
-const hhmm=m=>String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
-const nowMin=()=>{const n=new Date();return n.getHours()*60+n.getMinutes()};
-const todayStr=()=>{const n=new Date();return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0')};
-let HOME=null, SEL=null;
-const dayObj=date=>((HOME?.schedule?.week)||[]).find(w=>w.date===date);
-async function doLogout(){ await fetch('/api/auth/logout',{method:'POST'}); location.href='/'; }
 
-function renderWeek(){
-  const week=(HOME.schedule.week)||[], td=todayStr();
-  $('#wstrip').innerHTML=week.map(w=>{
-    const dt=new Date(w.date+'T00:00:00');
-    return `<div class="wday ${w.date===td?'today':''} ${w.date===SEL?'sel':''}" data-date="${w.date}" title="${w.date}">
-      <div class="d">${String(dt.getDate()).padStart(2,'0')}</div>
+    <div class="stat-grid">
+      <div class="stat-tile"><div class="st-top"><span>剧集</span><span class="st-ico">📺</span></div><div class="st-num" id="st-series">—</div></div>
+      <div class="stat-tile"><div class="st-top"><span>电影</span><span class="st-ico" style="background:var(--blue-soft)">🎬</span></div><div class="st-num" id="st-movie">—</div></div>
+      <div class="stat-tile"><div class="st-top"><span>总集数</span><span class="st-ico">🎞️</span></div><div class="st-num" id="st-ep">—</div></div>
+      <div class="stat-tile"><div class="st-top"><span>成员数</span><span class="st-ico" style="background:rgba(16,185,129,.15)">👥</span></div><div class="st-num" id="st-users">—</div></div>
+    </div>
+  </section>
+
+  <!-- 最近入库电影画廊 -->
+  <section class="card">
+    <div class="sec-title">
+      <h2>🆕 最近入库</h2>
+      <span class="sub">按入库时间最新收录</span>
+      <a class="btn btn-ghost" href="/media.html" style="margin-left:auto;padding:6px 14px;font-size:12px">查看全部 →</a>
+    </div>
+    <div class="latest-rail" id="latest-strip"><div class="loading">加载中…</div></div>
+  </section>
+
+  <!-- 追番日历与放送剧场 -->
+  <section class="card">
+    <div class="sec-title">
+      <h2>📅 追番放送剧场</h2>
+      <span class="sub" id="sched-meta">7 日放送时间表</span>
+      <span class="badge badge-on" id="clock-pill" style="margin-left:auto">--:--</span>
+    </div>
+    <div class="sched-top">
+      <div class="wstrip" id="wstrip"><div class="loading">加载中…</div></div>
+      <div class="next-banner" id="next-card"><div class="sub">加载下一部预告…</div></div>
+    </div>
+    <div class="grid-poster" id="posters-top"><div class="loading" style="grid-column:1/-1">加载中…</div></div>
+  </section>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const WD = ['周日','周一','周二','周三','周四','周五','周六'];
+const toMin = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+const nowMin = () => { const n = new Date(); return n.getHours() * 60 + n.getMinutes(); };
+const todayStr = () => { const n = new Date(); return n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0'); };
+const fmtSpeed = b => b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB/s' : b >= 1024 ? (b / 1024).toFixed(0) + ' KB/s' : (b || 0) + ' B/s';
+let HOME = null, SEL = null;
+
+function renderDay(date) {
+  SEL = date;
+  const week = (HOME?.schedule?.week) || [];
+  const td = todayStr();
+  $('#wstrip').innerHTML = week.map(w => {
+    const dt = new Date(w.date + 'T00:00:00');
+    return `<div class="wday ${w.date === SEL ? 'sel' : ''} ${w.date === td ? 'today' : ''}" data-date="${w.date}">
+      <div class="d">${String(dt.getDate()).padStart(2, '0')}</div>
       <div class="w">${WD[dt.getDay()]}</div>
-      <div class="c">${w.count} 部</div></div>`;
-  }).join('')||'<div class="loading">放送表暂不可用</div>';
-  $('#wstrip').querySelectorAll('.wday').forEach(el=>el.onclick=()=>{SEL=el.dataset.date;renderWeek();renderDay()});
-}
-function renderDay(){
-  const w=dayObj(SEL); if(!w){$('#timeline').innerHTML='';$('#posters-top').innerHTML='<div class="loading">暂无数据</div>';return}
-  const isToday=SEL===todayStr(), nm=nowMin();
-  const dt=new Date(SEL+'T00:00:00');
-  const head=`${String(dt.getMonth()+1).padStart(2,'0')}/${String(dt.getDate()).padStart(2,'0')} ${WD[dt.getDay()]}`;
-  $('#sched-meta').textContent=`${head} · ${w.count} 部`;
-  const shows=[...w.shows].sort((a,b)=>(a.time?toMin(a.time):9999)-(b.time?toMin(b.time):9999));
-  const timed=shows.filter(s=>s.time);
-  const undated=w.count-timed.length;
-  // ---- 时间轴 ----
-  const box=$('#timeline');
-  if(!timed.length){
-    $('#tl-stats').textContent='全部时间未定'; box.innerHTML='';
-  }else{
-    let t0=toMin(timed[0].time), t1=toMin(timed[timed.length-1].time);
-    if(t1-t0<120){t0-=60;t1+=60}
-    const pos=m=>((m-t0)/(t1-t0)*100);
-    const nextShow=isToday?timed.map(t=>({...t,m:toMin(t.time)})).find(p=>p.m>nm):null;
-    let html='<div class="tl-line"></div>', lastLbl=-99;
-    for(const p of timed){
-      const m=toMin(p.time), x=pos(m);
-      const st=!isToday?'':(m<=nm?'aired':(nextShow&&p.time===nextShow.time?'next':''));
-      const showLbl=Math.abs(x-lastLbl)>7.5; if(showLbl)lastLbl=x;
-      html+=`<div class="pin ${st}" style="left:${x.toFixed(2)}%" title="${window.esc(p.time+' '+p.title)}">
-        <div class="t" style="${showLbl?'':'visibility:hidden'}">${p.time}</div><div class="dot"></div></div>`;
-    }
-    if(isToday&&nm>=t0&&nm<=t1)
-      html+=`<div class="plane" style="left:${pos(nm).toFixed(2)}%" title="现在 ${hhmm(nm)}">🛩️</div>`;
-    box.innerHTML=html;
-    const aired=isToday?timed.filter(p=>toMin(p.time)<=nm).length:0;
-    $('#tl-stats').innerHTML=isToday
-      ?`已播 <b style="color:var(--pink)">${aired}</b> · 待播 <b style="color:var(--blue,#5b8fc9)">${timed.length-aired}</b> · 时间未定 <b>${undated}</b><br>时段 ${timed[0].time} – ${timed[timed.length-1].time}`
-      :`共 <b style="color:var(--pink)">${w.count}</b> 部 · 时间未定 <b>${undated}</b>`;
-    // ---- 下一部卡片 ----
-    const nx=nextShow||(!isToday&&timed.length?{...timed[0],m:toMin(timed[0].time)}:null);
-    if(nx){
-      const diff=nx.m-nm;
-      const cd=isToday?(diff>=60?`${Math.floor(diff/60)} 小时后`:`${Math.max(diff,0)} 分钟后`):'';
-      $('#next-card').innerHTML=`
-        <img src="${window.esc(nx.cover)}" onerror="this.style.visibility='hidden'">
-        <div style="min-width:0">
-          <div class="nx-label">${isToday?'⏭ 下一部':'🌅 首播'} · ${nx.time}${cd?` · <b>${cd}</b>`:''}</div>
-          <div class="nx-title">${window.esc(nx.title)}</div>
-          <div class="nx-sub">${window.esc((nx.episode?`第${nx.episode}集`:'TV 动画')+(nx.subtitle?` · ${nx.subtitle}`:''))}</div>
-        </div>`;
-    }else{
-      const last=timed[timed.length-1];
-      $('#next-card').innerHTML=`
-        <img src="${window.esc(last.cover)}" onerror="this.style.visibility='hidden'">
-        <div><div class="nx-label">🌙 今日放送已结束</div>
-        <div class="nx-title">明天再来看新番吧</div>
-        <div class="nx-sub">最后一部 ${last.time} · ${window.esc(last.title)}</div></div>`;
-    }
+      <div class="c">${w.count || 0} 部</div>
+    </div>`;
+  }).join('');
+  $('#wstrip').querySelectorAll('.wday').forEach(el => el.onclick = () => renderDay(el.dataset.date));
+
+  const day = week.find(w => w.date === SEL) || week[0];
+  const shows = (day?.shows || []).slice().sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99'));
+  const nm = nowMin();
+  const next = shows.find(s => s.time && toMin(s.time) >= nm) || shows[0];
+  if (next) {
+    const delta = next.time ? Math.max(0, toMin(next.time) - nm) : null;
+    const dtxt = delta === null ? '时间待定' : delta < 60 ? `${delta} 分钟后` : `${Math.floor(delta / 60)}h ${delta % 60}m 后`;
+    $('#next-card').innerHTML = `
+      <img src="${window.esc(next.cover)}" onerror="this.style.opacity=.15">
+      <div style="min-width:0">
+        <div class="sub" style="color:var(--pink);font-weight:800">⏭ 下一部 · ${window.esc(next.time || '待定')} · ${dtxt}</div>
+        <div style="font-size:14px;font-weight:900;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${window.esc(next.title)}</div>
+        <div class="sub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${window.esc(next.subtitle || '')}</div>
+      </div>`;
+  } else {
+    $('#next-card').innerHTML = '<div class="sub">今日暂无放送安排</div>';
   }
-  // ---- 海报墙 ----
-  $('#wall-title').textContent=isToday?'🌸 今日海报墙':`🌸 ${head} 海报墙`;
-  $('#posters-top').innerHTML=shows.map(p=>{
-    const old=isToday&&p.time&&toMin(p.time)<=nm;
-    return `<div class="poster ${old?'aired-old':''}" data-title="${window.esc(p.title)}">
-      <span class="time ${p.time?'':'und'}">${p.time||'待公布'}</span>
-      <img src="${window.esc(p.cover)}" loading="lazy" title="${window.esc(p.title+(p.subtitle?' / '+p.subtitle:''))}" onerror="this.style.opacity=.15">
-      <div class="cap">${window.esc(p.title)}</div>
-      ${p.subtitle?`<div class="cap-sub">${window.esc(p.subtitle)}</div>`:''}</div>`;
-  }).join('')||'<div class="loading">暂无</div>';
+
+  $('#posters-top').innerHTML = shows.length ? shows.map(s => `
+    <a class="poster-card" href="${window.esc(s.url || '#')}" target="_blank" rel="noopener">
+      <img src="${window.esc(s.cover)}" loading="lazy" decoding="async" onerror="this.style.opacity=.15">
+      <div class="p-top">
+        <span class="p-tag ${s.time ? 'pink' : ''}">${window.esc(s.time || '待公布')}</span>
+        ${s.episode ? `<span class="p-tag">EP ${window.esc(s.episode)}</span>` : ''}
+      </div>
+      <div class="p-overlay">
+        <div class="p-title">${window.esc(s.title)}</div>
+        <div class="p-sub">${window.esc(s.subtitle || '')}</div>
+      </div>
+    </a>`).join('') : '<div class="loading" style="grid-column:1/-1">当日暂无放送</div>';
 }
-function tick(){
-  const n=new Date();
-  document.querySelector('.tl-clock').textContent=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');
-  if(HOME&&SEL)renderDay();
+
+async function pollNet() {
+  try {
+    const r = await window.jget('/api/net');
+    if (r.success && r.data) {
+      $('#net-text').textContent = `⬆ ${fmtSpeed(r.data.up)} · ⬇ ${fmtSpeed(r.data.down)}`;
+    }
+  } catch (e) {}
 }
-function fmtBytes(b){
-  if(b==null||isNaN(b))return '-';
-  const tb=b/1099511627776;
-  if(tb>=1)return tb.toFixed(1)+' TB';
-  const gb=b/1073741824;
-  if(gb>=1)return gb.toFixed(0)+' GB';
-  return (b/1048576).toFixed(0)+' MB';
-}
-function fmtSpeed(b){
-  if(b==null||isNaN(b)||b<=0)return '0 B/s';
-  const mb=b/1048576;
-  if(mb>=1)return mb.toFixed(1)+' MB/s';
-  const kb=b/1024;
-  if(kb>=1)return kb.toFixed(0)+' KB/s';
-  return Math.round(b)+' B/s';
-}
-async function refreshNet(){
-  try{
-    const r=await jget('/api/net');
-    if(!r.success)return;
-    const n=r.data||{}, el=document.getElementById('net-brief');
-    if(!el)return;
-    el.innerHTML=`⬆ <b style="color:var(--ok)">${fmtSpeed(n.up)}</b> <span style="color:var(--sub)">/</span> ⬇ <b style="color:var(--blue,#5b8fc9)">${fmtSpeed(n.down)}</b>`;
-    el.title='服务器实时上传 / 下载';
-  }catch(e){}
-}
-async function boot(home){
-  HOME=home;
-  const s=await (await jget('/api/site')).data||{};
-  const mc=document.getElementById('moontv-card');
-  if(s.moontv_url){mc.href=s.moontv_url;document.getElementById('moontv-desc').textContent=s.moontv_desc||'在线观看影视';}
-  else mc.style.display='none';
-  const week=(HOME.schedule||{}).week||[];
-  const td=todayStr();
-  SEL=dayObj(td)?td:(week[0]?.date||td);
-  renderWeek();renderDay();tick();
-  setInterval(tick,10000);
-  const d=HOME,e=d.emby||{};
-  const dk=document.getElementById('disk-brief');
-  if(e.disk){
-    dk.innerHTML=`💾 硬盘 <b style="color:var(--pink)">${fmtBytes(e.disk.used)}</b> / ${fmtBytes(e.disk.total)}（${e.disk.percent}%）`;
-    dk.title=`剩余 ${fmtBytes(e.disk.free)}`;
-  }else{ dk.textContent=''; }
-  document.getElementById('emby-brief').innerHTML=e.error
-    ?`<div class="loading">Emby 暂不可用</div>`
-    :`<div style="display:flex;gap:12px;flex-wrap:wrap">
-      <div class="chip">📺 剧集 <b style="color:var(--pink)">${e.counts?.SeriesCount??'-'}</b> 部</div>
-      <div class="chip">🎬 电影 <b style="color:var(--pink)">${e.counts?.MovieCount??'-'}</b> 部</div>
-      <div class="chip">📜 集数 <b style="color:var(--pink)">${e.counts?.EpisodeCount??'-'}</b></div>
-      <div class="chip">👥 用户 <b style="color:var(--pink)">${e.users??'-'}</b></div>
-      <div class="chip">🟢 正在观看 <b style="color:var(--ok)">${e.online}</b> 人</div></div>`;
-  const latest=e.latest||[], ls=document.getElementById('latest-strip');
-  if(ls) ls.innerHTML=latest.length?latest.map(i=>`<div class="latest-item">
-    <img src="${window.esc(i.cover)}" loading="lazy" alt="${window.esc(i.name)}" onerror="this.style.opacity=.15">
-    <div class="nm" title="${window.esc(i.name)}">${window.esc(i.name)}</div>
-    <div class="yr">${i.year||''}</div></div>`).join(''):'<div class="loading">暂无</div>';
-}
-jget('/api/home').then(r=>r.success&&boot(r.data)).catch(()=>{ $('#wstrip').innerHTML='<div class="loading">加载失败，请刷新</div>' });
-refreshNet(); setInterval(refreshNet, 5000);
+
+(async () => {
+  const tickClock = () => {
+    const n = new Date();
+    $('#clock-pill').textContent = `🕒 ${String(n.getHours()).padStart(2, '0')}:${String(n.getMinutes()).padStart(2, '0')}`;
+  };
+  tickClock(); setInterval(tickClock, 15000);
+  try {
+    const r = await window.jget('/api/home');
+    if (!r.success || !r.data) throw 0;
+    HOME = r.data;
+    const e = HOME.emby || {}, c = e.counts || {}, dk = e.disk || {};
+    $('#online-badge').textContent = `Emby 运行正常 · ${e.online ?? 0} 人正在观看`;
+    $('#st-series').textContent = c.SeriesCount ?? '—';
+    $('#st-movie').textContent = c.MovieCount ?? '—';
+    $('#st-ep').textContent = c.EpisodeCount ?? '—';
+    $('#st-users').textContent = e.users ?? '—';
+    if (dk.total) {
+      const usedTB = (dk.used / 1024 ** 4).toFixed(1), totalTB = (dk.total / 1024 ** 4).toFixed(1);
+      $('#disk-text').textContent = `💾 硬盘已用 ${usedTB} TB / ${totalTB} TB（${dk.percent ?? 0}%）`;
+      $('#disk-fill').style.width = Math.min(100, dk.percent || 0) + '%';
+    }
+    if (HOME.moontv_url) {
+      const mv = $('#moontv-btn');
+      mv.href = HOME.moontv_url;
+      mv.style.display = 'inline-flex';
+    }
+    const latest = e.latest || [];
+    $('#latest-strip').innerHTML = latest.length ? latest.map(i => `
+      <div class="poster-card">
+        <img src="${window.esc(i.cover)}" loading="lazy" decoding="async" onerror="this.style.opacity=.15">
+        <div class="p-top">${i.year ? `<span class="p-tag">${window.esc(i.year)}</span>` : ''}</div>
+        <div class="p-overlay"><div class="p-title">${window.esc(i.name)}</div></div>
+      </div>`).join('') : '<div class="loading">暂无入库记录</div>';
+
+    const week = (HOME.schedule?.week) || [];
+    const td = todayStr();
+    renderDay(week.some(w => w.date === td) ? td : (week[0]?.date || td));
+    pollNet(); setInterval(pollNet, 5000);
+  } catch (err) {
+    $('#online-badge').textContent = 'Emby 状态同步中…';
+  }
+})();
 </script>
 </body>
 </html>
