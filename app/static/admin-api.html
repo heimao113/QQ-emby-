@@ -5,92 +5,81 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8C%B8%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="/common.css?v=12">
-<script src="/wallpaper.js?v=12"></script>
-<script src="/nav.js?v=12"></script>
+<link rel="stylesheet" href="/common.css?v=13">
+<script src="/wallpaper.js?v=13"></script>
+<script src="/nav.js?v=13"></script>
 <title>接口说明 · HEIMAOのEMBY</title>
 </head>
 <body data-page="admin-api">
-<div id="sidebar"></div>
-<div class="main">
-<h1 class="page-title">🔌 接口说明</h1>
+<header id="sidebar"></header>
+<main class="main">
+  <div class="cfg-sections">
+    <section class="card">
+      <div class="cfg-card-head"><span class="c-ico">🔑</span><div><h2>Bot API 鉴权信息</h2><div class="sub">所有 <code>/api/v1/*</code> 均使用 Bearer Token 鉴权</div></div></div>
+      <label>面板基址</label>
+      <div style="display:flex;gap:8px"><input id="api-base" readonly><button class="btn btn-ghost btn-xs" type="button" onclick="copyField('api-base')">复制</button></div>
+      <label>bind_secret（在站点设置修改）</label>
+      <div style="display:flex;gap:8px"><input id="api-secret" type="password" readonly><button class="btn btn-ghost btn-xs" type="button" onclick="copyField('api-secret')">复制</button></div>
+    </section>
 
-<div class="card">
-  <div class="sec-title"><h2 style="font-size:15px">鉴权</h2>
-    <span class="sub">所有 <code>/api/v1/*</code> 接口都用 <code>Authorization: Bearer &lt;bind_secret&gt;</code></span></div>
-  <div class="set-grid">
-    <div><label>本面板可用域名</label><input id="api-base" readonly></div>
-    <div><label>bind_secret（在「站点设置」里改）</label><input id="api-secret" type="password" readonly></div>
+    <section class="card">
+      <div class="cfg-card-head"><span class="c-ico" style="background:var(--blue-soft)">🧪</span><div><h2>QQ 群成员实时接口测试</h2><div class="sub">测试 <code>GET /api/v1/bot/group-members</code></div></div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px">
+        <input id="gm-gid" placeholder="群号（留空用默认配置）" style="flex:1;min-width:150px">
+        <label class="check-row" style="margin:0"><input type="checkbox" id="gm-refresh" checked><span>强制实时</span></label>
+        <button class="btn btn-pink btn-xs" id="gm-test" type="button">发起测试</button>
+      </div>
+      <pre class="api-pre" id="gm-out" style="white-space:pre-wrap;max-height:200px">点击「发起测试」查看返回结果。</pre>
+    </section>
   </div>
-  <div class="sub" style="font-size:12px;margin-top:8px">说明：「我的」页和其它接口走浏览器 Cookie；机器人（NoneBot 插件等）走上面的 Bearer 鉴权。完整字段说明见仓库里的 <code>BOT_API.md</code>。</div>
-</div>
 
-<div class="card">
-  <div class="sec-title"><h2 style="font-size:15px">QQ 群成员（实时）</h2>
-    <span class="sub">面板代拉 QQ 网关（OneBot v11）的 <code>get_group_member_list</code>，云函数/外部机器人都能走 Cloudflare 访问</span></div>
-  <pre class="api-pre">GET https://<你的面板域名>/api/v1/bot/group-members?group_id=100000000&amp;refresh=1
-Authorization: Bearer &lt;bind_secret&gt;</pre>
-  <table>
-    <thead><tr><th>参数</th><th>必填</th><th>说明</th></tr></thead>
-    <tbody>
-      <tr><td><code>group_id</code></td><td>否</td><td>群号，留空用配置里的 <code>qq_group_id</code></td></tr>
-      <tr><td><code>refresh</code></td><td>否</td><td><code>1</code> 强制绕过 30 秒缓存，实时向 QQ 拉一次</td></tr>
-    </tbody>
-  </table>
-  <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
-    <input id="gm-gid" placeholder="群号（留空用配置）" style="max-width:180px">
-    <label style="display:flex;align-items:center;gap:6px;font-size:12px"><input type="checkbox" id="gm-refresh" checked>强制实时</label>
-    <button class="btn btn-pink" id="gm-test">测试</button>
-  </div>
-  <pre class="api-pre" id="gm-out" style="white-space:pre-wrap">点「测试」看当前返回。</pre>
-  <div class="sub" style="font-size:12px">成功时 <code>data.qqs</code> 是纯 QQ 号数组，可直接喂给 <code>POST /api/v1/internal/qq-bind/sync-members</code>。错误码：<code>401 UNAUTHORIZED</code>、<code>400 GROUP_REQUIRED</code>、<code>424 ONEBOT_FAIL</code>（QQ 网关没起来；用 4xx 是为了让 Cloudflare 透传 JSON）。</div>
-</div>
-
-<div class="card">
-  <div class="sec-title"><h2 style="font-size:15px">QQ 绑定 / 成员同步</h2><span class="sub">QQ 注册机器人用</span></div>
-  <pre class="api-pre">POST /api/v1/internal/qq-bind/confirm      {code, sender_id}
+  <div class="cfg-sections">
+    <section class="card">
+      <div class="cfg-card-head"><span class="c-ico" style="background:rgba(16,185,129,.15)">🤖</span><div><h2>QQ 绑定与群成员同步</h2><div class="sub">供 QQ 注册机器人调用</div></div></div>
+      <pre class="api-pre">POST /api/v1/internal/qq-bind/confirm      {code, sender_id}
 POST /api/v1/internal/qq-bind/sync-members {group_id, members}
 GET  /api/v1/internal/group-members        ?group_id=&amp;refresh=</pre>
-</div>
+    </section>
 
-<div class="card">
-  <div class="sec-title"><h2 style="font-size:15px">求片与通知</h2><span class="sub">QQ 群求片 / 状态变更事件</span></div>
-  <pre class="api-pre">POST /api/v1/bot/requests                 {qq, title, year?, kind?, note?, nickname?, group_id?}
-GET  /api/v1/bot/requests                 ?qq=&amp;status=&amp;since=&amp;limit=
-GET  /api/v1/bot/requests/{id}
-POST /api/v1/bot/requests/{id}/status     {status, operator_qq?, matched?, note?}
-GET  /api/v1/bot/events                   ?since=&amp;limit=&amp;unacked=1
-POST /api/v1/bot/events/ack               {ids:[…]} 或 {up_to:n}</pre>
-</div>
-</div>
+    <section class="card">
+      <div class="cfg-card-head"><span class="c-ico">📬</span><div><h2>求片与事件推送</h2><div class="sub">QQ 群求片 / 状态变更回调</div></div></div>
+      <pre class="api-pre">POST /api/v1/bot/requests             {qq, title, year?, kind?, note?}
+GET  /api/v1/bot/requests             ?qq=&amp;status=&amp;since=&amp;limit=
+POST /api/v1/bot/requests/{id}/status {status, operator_qq?, note?}
+GET  /api/v1/bot/events               ?since=&amp;limit=&amp;unacked=1
+POST /api/v1/bot/events/ack           {ids:[...]} 或 {up_to:n}</pre>
+    </section>
+  </div>
+</main>
 <script>
-(async()=>{
-  const me=await window.jget('/api/me');
-  if(!me.success||!me.data){ location.replace('/login'); return; }
-  if(!me.data.is_admin){ location.replace('/'); return; }
-  document.getElementById('api-base').value=location.origin;
-  let secret='';
-  try{
-    const s=await window.jget('/api/admin/settings');
-    if(s.success&&s.data){ secret=s.data.bind_secret||''; document.getElementById('api-secret').value=secret; }
-  }catch(e){}
-  document.getElementById('gm-test').onclick=async()=>{
-    const out=document.getElementById('gm-out'), b=document.getElementById('gm-test');
-    const gid=document.getElementById('gm-gid').value.trim();
-    const ref=document.getElementById('gm-refresh').checked?1:0;
-    out.textContent='请求中…'; b.disabled=true;
-    try{
-      const q=new URLSearchParams(); if(gid) q.set('group_id',gid); if(ref) q.set('refresh','1');
-      const r=await fetch('/api/v1/bot/group-members?'+q.toString(),{headers:{'Authorization':'Bearer '+secret}});
-      const j=await r.json();
-      if(j.success&&j.data){
-        out.textContent='HTTP '+r.status+'\n共 '+j.data.count+' 人：'+j.data.qqs.join(', ')+
-          (j.data.members.length?'\n\n'+j.data.members.map(m=>(m.user_id)+'  '+((m.card||m.nickname)||'')+'  ['+m.role+']').join('\n'):'');
-      }else{
-        out.textContent='HTTP '+r.status+'\n'+JSON.stringify(j,null,2);
-      }
-    }catch(e){ out.textContent='请求失败：'+e; }
-    b.disabled=false;
+function copyField(id) {
+  const v = document.getElementById(id).value;
+  if (!v) return;
+  navigator.clipboard.writeText(v).then(() => window.showToast('已复制到剪贴板'));
+}
+(async () => {
+  const me = await window.jget('/api/me');
+  if (!me.success || !me.data) { location.replace('/login'); return; }
+  if (!me.data.is_admin) { location.replace('/'); return; }
+  document.getElementById('api-base').value = location.origin;
+  let secret = '';
+  try {
+    const s = await window.jget('/api/admin/settings');
+    if (s.success && s.data) { secret = s.data.bind_secret || ''; document.getElementById('api-secret').value = secret; }
+  } catch (e) {}
+  document.getElementById('gm-test').onclick = async () => {
+    const out = document.getElementById('gm-out'), b = document.getElementById('gm-test');
+    const gid = document.getElementById('gm-gid').value.trim(), ref = document.getElementById('gm-refresh').checked ? 1 : 0;
+    out.textContent = '请求中…'; b.disabled = true;
+    try {
+      const q = new URLSearchParams(); if (gid) q.set('group_id', gid); if (ref) q.set('refresh', '1');
+      const r = await fetch('/api/v1/bot/group-members?' + q.toString(), { headers: { 'Authorization': 'Bearer ' + secret } });
+      const j = await r.json();
+      if (j.success && j.data) {
+        out.textContent = `HTTP ${r.status} · 共 ${j.data.count} 人\n` + j.data.qqs.join(', ');
+      } else out.textContent = `HTTP ${r.status}\n` + JSON.stringify(j, null, 2);
+    } catch (e) { out.textContent = '请求失败：' + e; }
+    b.disabled = false;
   };
 })();
 </script>

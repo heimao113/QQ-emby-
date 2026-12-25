@@ -5,64 +5,121 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8C%B8%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="/common.css?v=12">
-<script src="/wallpaper.js?v=12"></script>
-<script src="/nav.js?v=12"></script>
+<link rel="stylesheet" href="/common.css?v=13">
+<script src="/wallpaper.js?v=13"></script>
+<script src="/nav.js?v=13"></script>
 <title>用户管理 · HEIMAOのEMBY</title>
 </head>
 <body data-page="admin">
-<div id="sidebar"></div>
-<div class="main">
-<h1 class="page-title">🛠️ 用户管理</h1>
-<div class="card">
-  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px">
-    <a class="btn btn-ghost" href="/register" target="_blank">注册页</a>
-    <button class="btn btn-ghost" onclick="location.reload()">刷新</button></div>
-<div class="table-wrapper" tabindex="0" role="region" aria-label="数据表格"><table id="tbl"><thead><tr><th>ID</th><th>用户名</th><th>QQ</th><th>Emby</th><th>状态</th><th>操作</th></tr></thead><tbody></tbody></table></div>
-</div>
-</div>
+<header id="sidebar"></header>
+<main class="main">
+  <div class="admin-kpi-grid">
+    <div class="kpi-card"><div class="k-top"><span>总用户数</span><span class="k-ico">👥</span></div><div class="k-val" id="k-total">—</div><div class="k-sub">面板注册账号</div></div>
+    <div class="kpi-card"><div class="k-top"><span>正常活跃</span><span class="k-ico" style="background:rgba(16,185,129,.15)">✅</span></div><div class="k-val" id="k-active" style="color:var(--ok)">—</div><div class="k-sub">可正常观看</div></div>
+    <div class="kpi-card"><div class="k-top"><span>管理员</span><span class="k-ico" style="background:var(--blue-soft)">🛡️</span></div><div class="k-val" id="k-admin" style="color:var(--blue)">—</div><div class="k-sub">拥有后台权限</div></div>
+    <div class="kpi-card"><div class="k-top"><span>隐藏线路授权</span><span class="k-ico">🔓</span></div><div class="k-val" id="k-hidden" style="color:var(--pink)">—</div><div class="k-sub">已开放专线用户</div></div>
+  </div>
+
+  <section class="card">
+    <div class="toolbar">
+      <div class="toolbar-left">
+        <h2 style="font-size:17px;font-weight:900">🛠️ 用户列表</h2>
+        <div class="filter-pills" id="u-filters">
+          <button class="on" data-f="all" type="button">全部</button>
+          <button data-f="active" type="button">正常</button>
+          <button data-f="disabled" type="button">已禁用</button>
+          <button data-f="admin" type="button">管理员</button>
+        </div>
+      </div>
+      <div class="toolbar-right">
+        <input id="u-search" placeholder="🔍 搜索用户名 / QQ / Emby…" style="width:220px;padding:7px 14px;border-radius:999px;font-size:13px">
+        <a class="btn btn-ghost btn-xs" href="/register" target="_blank">注册页 ↗</a>
+        <button class="btn btn-pink btn-xs" id="u-refresh" type="button">刷新</button>
+      </div>
+    </div>
+
+    <div class="table-wrapper" tabindex="0" role="region" aria-label="用户列表">
+      <table id="tbl">
+        <thead><tr><th>ID</th><th>用户</th><th>QQ 号</th><th>Emby 绑定</th><th>状态与权限</th><th>操作</th></tr></thead>
+        <tbody><tr><td colspan="6" class="loading">加载用户列表中…</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+</main>
 <script>
-(async()=>{
-  const me=await window.jget('/api/me');
-  if(!me.success||!me.data){ location.replace('/login'); return; }
-  if(!me.data.is_admin){ location.replace('/'); return; }
-  const esc=window.esc;
-  const load=async()=>{
-    const r=await window.jget('/api/admin/users');
-    const rows=(r.data||[]).map(u=>
-     `<tr><td>${u.id}</td><td>${esc(u.username)}</td><td>${u.qq??'-'}</td><td>${esc(u.emby_username)||'未绑定'}</td>
-      <td><span class="badge ${u.active?'badge-on':'badge-off'}">${u.active?'正常':'已禁用'}</span>${u.can_view_hidden_lines?' <span class="badge" style="background:rgba(127,169,255,.18);color:var(--blue,#5b8fc9)">隐藏线路</span>':''}</td>
-      <td style="display:flex;gap:6px;flex-wrap:wrap">
-        <button class="btn btn-danger" data-act="toggle" data-id="${u.id}">${u.active?'禁用':'启用'}</button>
-        <button class="btn btn-ghost" data-act="admin" data-id="${u.id}" data-flag="${u.is_admin?0:1}">${u.is_admin?'取消管理':'设为管理'}</button>
-        <button class="btn btn-ghost" data-act="lines" data-id="${u.id}" data-flag="${u.can_view_hidden_lines?0:1}">${u.can_view_hidden_lines?'收回隐藏线路':'授权隐藏线路'}</button>
-      </td></tr>`).join('');
-    document.querySelector('#tbl tbody').innerHTML=rows||'<tr><td colspan="6">暂无用户</td></tr>';
-    document.querySelectorAll('#tbl tbody button').forEach(b=>b.addEventListener('click',async()=>{
-      if(b.dataset.act==='lines'){
-        const to = b.dataset.flag==='1';
-        if(!confirm(`确定${to?'授权':'收回'}该用户查看隐藏线路的权限？`)) return;
-        const r2=await fetch(`/api/admin/users/${b.dataset.id}/lines`,{method:'POST',
-          headers:{'Content-Type':'application/json'},body:JSON.stringify({allow:to})});
-        const d=await r2.json();
-        if(!d.success) alert(d.message||'操作失败');
-        load();
-      }else if(b.dataset.act==='admin'){
-        const to = b.dataset.flag==='1';
-        if(!confirm(`确定${to?'设为':'取消'}该用户的管理员权限？`)) return;
-        const r2=await fetch(`/api/admin/users/${b.dataset.id}/admin`,{method:'POST',
-          headers:{'Content-Type':'application/json'},body:JSON.stringify({is_admin:to})});
-        const d=await r2.json();
-        if(!d.success) alert(d.message||'操作失败');
-        load();
-      }else{
-        const r2=await fetch(`/api/admin/users/${b.dataset.id}/toggle`,{method:'POST'});
-        const d=await r2.json();
-        if(!d.success) alert(d.message);
-        load();
+(async () => {
+  const me = await window.jget('/api/me');
+  if (!me.success || !me.data) { location.replace('/login'); return; }
+  if (!me.data.is_admin) { location.replace('/'); return; }
+  const esc = window.esc;
+  let ALL = [], FLT = 'all', Q = '';
+
+  function render() {
+    document.getElementById('k-total').textContent = ALL.length;
+    document.getElementById('k-active').textContent = ALL.filter(u => u.active).length;
+    document.getElementById('k-admin').textContent = ALL.filter(u => u.is_admin).length;
+    document.getElementById('k-hidden').textContent = ALL.filter(u => u.can_view_hidden_lines).length;
+
+    const list = ALL.filter(u => {
+      if (FLT === 'active' && !u.active) return false;
+      if (FLT === 'disabled' && u.active) return false;
+      if (FLT === 'admin' && !u.is_admin) return false;
+      if (Q) {
+        const hay = `${u.username || ''} ${u.qq || ''} ${u.emby_username || ''}`.toLowerCase();
+        if (!hay.includes(Q)) return false;
       }
+      return true;
+    });
+
+    const tb = document.querySelector('#tbl tbody');
+    tb.innerHTML = list.length ? list.map(u => `<tr>
+      <td class="sub" style="font-variant-numeric:tabular-nums">#${u.id}</td>
+      <td><div class="user-cell"><span class="user-av-sm">${esc((u.username || 'U').slice(0, 1).toUpperCase())}</span><div><b>${esc(u.username)}</b>${u.is_admin ? ' <span class="badge" style="background:var(--pink-soft);color:var(--pink-deep)">管理</span>' : ''}</div></div></td>
+      <td style="font-variant-numeric:tabular-nums">${u.qq ?? '<span class="sub">—</span>'}</td>
+      <td>${u.emby_username ? `<span class="badge badge-on">📺 ${esc(u.emby_username)}</span>` : '<span class="sub">未绑定</span>'}</td>
+      <td>
+        <span class="badge ${u.active ? 'badge-on' : 'badge-off'}">${u.active ? '正常' : '已禁用'}</span>
+        ${u.can_view_hidden_lines ? ' <span class="badge" style="background:var(--blue-soft);color:var(--blue)">🔓 隐藏线路</span>' : ''}
+      </td>
+      <td><div class="act-group">
+        <button class="btn btn-xs ${u.active ? 'btn-danger' : 'btn-ghost'}" data-act="toggle" data-id="${u.id}">${u.active ? '禁用' : '启用'}</button>
+        <button class="btn btn-xs btn-ghost" data-act="admin" data-id="${u.id}" data-flag="${u.is_admin ? 0 : 1}">${u.is_admin ? '取消管理' : '设为管理'}</button>
+        <button class="btn btn-xs btn-ghost" data-act="lines" data-id="${u.id}" data-flag="${u.can_view_hidden_lines ? 0 : 1}">${u.can_view_hidden_lines ? '收回专线' : '授权专线'}</button>
+      </div></td>
+    </tr>`).join('') : '<tr><td colspan="6" class="loading">没有匹配的用户</td></tr>';
+
+    tb.querySelectorAll('button').forEach(b => b.addEventListener('click', async () => {
+      if (b.dataset.act === 'lines') {
+        const to = b.dataset.flag === '1';
+        if (!confirm(`确定${to ? '授权' : '收回'}该用户查看隐藏线路的权限？`)) return;
+        const d = await (await fetch(`/api/admin/users/${b.dataset.id}/lines`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ allow: to }) })).json();
+        window.showToast(d.success ? '权限已更新' : (d.message || '操作失败'), d.success ? 'ok' : 'err');
+      } else if (b.dataset.act === 'admin') {
+        const to = b.dataset.flag === '1';
+        if (!confirm(`确定${to ? '设为' : '取消'}该用户的管理员权限？`)) return;
+        const d = await (await fetch(`/api/admin/users/${b.dataset.id}/admin`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ is_admin: to }) })).json();
+        window.showToast(d.success ? '管理员状态已更新' : (d.message || '操作失败'), d.success ? 'ok' : 'err');
+      } else {
+        const d = await (await fetch(`/api/admin/users/${b.dataset.id}/toggle`, { method: 'POST' })).json();
+        window.showToast(d.success ? '账号状态已切换' : (d.message || '操作失败'), d.success ? 'ok' : 'err');
+      }
+      load();
     }));
-  };
+  }
+
+  async function load() {
+    const r = await window.jget('/api/admin/users');
+    ALL = r.data || [];
+    render();
+  }
+
+  document.querySelectorAll('#u-filters button').forEach(btn => btn.onclick = () => {
+    FLT = btn.dataset.f;
+    document.querySelectorAll('#u-filters button').forEach(x => x.classList.toggle('on', x === btn));
+    render();
+  });
+  document.getElementById('u-search').addEventListener('input', e => { Q = e.target.value.trim().toLowerCase(); render(); });
+  document.getElementById('u-refresh').onclick = load;
   await load();
 })();
 </script>

@@ -149,6 +149,17 @@ window.showToast = function (msg, type = 'ok') {
     const el = document.getElementById('sidebar');
     if (!el) return;
     const page = document.body.dataset.page || '';
+    if (page.startsWith('admin')) {
+      const main = document.querySelector('.main');
+      if (main && !main.querySelector('.admin-subnav')) {
+        const sub = document.createElement('div');
+        sub.className = 'admin-subnav';
+        sub.innerHTML = ADMIN_ITEMS.map(([id, icon, label, href]) =>
+          `<a href="${href}" class="${id === page ? 'active' : ''}"><span>${icon}</span>${label}</a>`
+        ).join('');
+        main.insertBefore(sub, main.firstChild);
+      }
+    }
     const cached = readMeta();
     renderBar(el, page, cached?.me || null, cached?.site?.site_name || 'HEIMAOのEMBY');
 

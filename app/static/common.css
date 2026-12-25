@@ -645,3 +645,165 @@ code {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+
+/* ---------- 管理控制台专属高颜值组件 (v13) ---------- */
+.admin-subnav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+  padding: 8px 10px;
+  border-radius: 18px;
+  background: var(--glass);
+  backdrop-filter: blur(22px) saturate(170%);
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
+  border: 1px solid var(--edge);
+  box-shadow: var(--panel-shadow), var(--inner-glow);
+}
+.admin-subnav a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--sub);
+  text-decoration: none !important;
+  transition: all 0.18s ease;
+  white-space: nowrap;
+}
+.admin-subnav a:hover {
+  color: var(--ink);
+  background: var(--pink-soft);
+}
+.admin-subnav a.active {
+  color: #fff;
+  background: linear-gradient(135deg, var(--pink), var(--blue));
+  box-shadow: 0 6px 16px -6px rgba(236, 72, 153, 0.7);
+}
+
+.admin-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+  gap: 14px;
+  margin-bottom: 20px;
+}
+.kpi-card {
+  background: var(--glass);
+  backdrop-filter: blur(22px) saturate(170%);
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
+  border: 1px solid var(--edge);
+  border-radius: 18px;
+  box-shadow: var(--panel-shadow), var(--inner-glow);
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transition: transform 0.18s ease, border-color 0.18s ease;
+}
+.kpi-card:hover { transform: translateY(-2px); border-color: rgba(236, 72, 153, 0.45); }
+.kpi-card .k-top { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 700; color: var(--sub); }
+.kpi-card .k-ico { width: 30px; height: 30px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; background: var(--pink-soft); font-size: 15px; }
+.kpi-card .k-val { font-size: 26px; font-weight: 900; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; line-height: 1.15; }
+.kpi-card .k-sub { font-size: 11.5px; color: var(--sub); font-weight: 600; }
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.toolbar-left, .toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.filter-pills {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--glass-subtle);
+  border: 1px solid var(--line);
+}
+.filter-pills button {
+  border: none;
+  background: transparent;
+  color: var(--sub);
+  font-size: 12px;
+  font-weight: 800;
+  padding: 6px 13px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+.filter-pills button.on {
+  background: linear-gradient(135deg, var(--pink), var(--blue));
+  color: #fff;
+}
+
+.user-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.user-av-sm {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--pink), var(--blue));
+  color: #fff;
+  font-size: 13px;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.act-group {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.btn-xs {
+  padding: 5px 11px !important;
+  font-size: 11.5px !important;
+  border-radius: 999px !important;
+}
+
+.cfg-sections {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+  gap: 18px;
+  margin-bottom: 18px;
+}
+.cfg-sections .card { margin-bottom: 0; }
+.cfg-card-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 12px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.cfg-card-head .c-ico {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  background: var(--pink-soft);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 17px;
+}
+.cfg-card-head h2 { font-size: 15.5px; font-weight: 900; }
+.cfg-card-head .sub { font-size: 11.5px; }
+
+@media (max-width: 720px) {
+  .cfg-sections { grid-template-columns: 1fr; }
+}

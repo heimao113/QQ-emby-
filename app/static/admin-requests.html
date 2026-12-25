@@ -5,77 +5,117 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8C%B8%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="/common.css?v=12">
-<script src="/wallpaper.js?v=12"></script>
-<script src="/nav.js?v=12"></script>
+<link rel="stylesheet" href="/common.css?v=13">
+<script src="/wallpaper.js?v=13"></script>
+<script src="/nav.js?v=13"></script>
 <title>求片管理 · HEIMAOのEMBY</title>
 </head>
 <body data-page="admin-requests">
-<div id="sidebar"></div>
-<div class="main">
-<h1 class="page-title">📝 求片管理</h1>
-<div class="card">
-  <div class="sec-title"><h2 style="font-size:15px">用户求片</h2><span class="sub">入库后自动标记完成；QQ 群提交的会带上 QQ 号与来源，状态变化通过 Bot API 事件通知</span>
-    <button class="btn btn-ghost" id="rq-refresh" style="margin-left:auto">刷新</button></div>
-  <div class="table-wrapper" tabindex="0" role="region" aria-label="数据表格"><table id="rq-tbl"><thead><tr><th>时间</th><th>用户</th><th>片名</th><th>类型</th><th>状态</th><th>操作</th></tr></thead>
-  <tbody><tr><td colspan="6" class="loading">加载中…</td></tr></tbody></table></div>
-</div>
-</div>
+<header id="sidebar"></header>
+<main class="main">
+  <div class="admin-kpi-grid">
+    <div class="kpi-card"><div class="k-top"><span>全部求片</span><span class="k-ico">📝</span></div><div class="k-val" id="rq-all">—</div><div class="k-sub">Web + QQ 群合计</div></div>
+    <div class="kpi-card"><div class="k-top"><span>待处理</span><span class="k-ico" style="background:rgba(245,158,11,.15)">⏳</span></div><div class="k-val" id="rq-pend" style="color:var(--warn)">—</div><div class="k-sub">等待下载入库</div></div>
+    <div class="kpi-card"><div class="k-top"><span>已完成</span><span class="k-ico" style="background:rgba(16,185,129,.15)">✅</span></div><div class="k-val" id="rq-done" style="color:var(--ok)">—</div><div class="k-sub">已入库并通知</div></div>
+    <div class="kpi-card"><div class="k-top"><span>已拒绝</span><span class="k-ico" style="background:rgba(239,68,68,.15)">⛔</span></div><div class="k-val" id="rq-rej" style="color:var(--dead)">—</div><div class="k-sub">暂不收录</div></div>
+  </div>
+
+  <section class="card">
+    <div class="toolbar">
+      <div class="toolbar-left">
+        <h2 style="font-size:17px;font-weight:900">📝 用户求片队列</h2>
+        <div class="filter-pills" id="rq-filters">
+          <button class="on" data-f="all" type="button">全部</button>
+          <button data-f="pending" type="button">待处理</button>
+          <button data-f="completed" type="button">已完成</button>
+          <button data-f="rejected" type="button">已拒绝</button>
+        </div>
+      </div>
+      <div class="toolbar-right">
+        <button class="btn btn-pink btn-xs" id="rq-refresh" type="button">刷新</button>
+      </div>
+    </div>
+
+    <div class="table-wrapper" tabindex="0" role="region" aria-label="求片管理">
+      <table id="rq-tbl">
+        <thead><tr><th>时间</th><th>提交用户</th><th>片名与备注</th><th>类型</th><th>状态</th><th>操作</th></tr></thead>
+        <tbody><tr><td colspan="6" class="loading">加载中…</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+</main>
 <script>
-(async()=>{
-  const me=await window.jget('/api/me');
-  if(!me.success||!me.data){ location.replace('/login'); return; }
-  if(!me.data.is_admin){ location.replace('/'); return; }
-  const esc=window.esc;
-  const rqBadge = s => s==='completed' ? '<span class="badge badge-on">已完成</span>'
-    : s==='rejected' ? '<span class="badge badge-off">已拒绝</span>'
-    : '<span class="badge" style="background:rgba(192,138,46,.18);color:var(--warn)">待处理</span>';
-  const loadRq = async()=>{
-    const tb=document.querySelector('#rq-tbl tbody');
-    try{
-      const r=await window.jget('/api/admin/requests');
-      const rows=r.data||[];
-      if(!rows.length){ tb.innerHTML='<tr><td colspan="6" class="loading">暂无求片</td></tr>'; return; }
-      tb.innerHTML=rows.map(x=>`<tr>
-        <td style="font-size:11.5px;color:var(--sub)">${new Date((x.created_at||0)*1000).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})}</td>
-        <td>${esc(x.username||'')}${x.qq?`<div class="sub" style="font-size:11px">QQ ${esc(String(x.qq))}</div>`:''}${x.source==='qq'?'<span class="badge" style="background:rgba(127,169,255,.18);color:var(--blue,#5b8fc9);font-size:10px">QQ群</span>':''}</td>
-        <td>${esc(x.title)}${x.year?' <span class="sub">('+esc(x.year)+')</span>':''}${x.note?'<div class="sub" style="font-size:11px">'+esc(x.note)+'</div>':''}</td>
-        <td style="font-size:12px">${esc(x.kind||'')}</td>
-        <td>${rqBadge(x.status)}${x.matched?'<div class="sub" style="font-size:11px">→ '+esc(x.matched)+'</div>':''}${x.admin_note?'<div class="sub" style="font-size:11px">管理员：'+esc(x.admin_note)+'</div>':''}</td>
-        <td style="display:flex;gap:6px;flex-wrap:wrap">
-          ${x.status!=='completed'?`<button class="btn btn-ghost" data-rq="${x.id}" data-st="completed" style="padding:4px 10px;font-size:11px">标记完成</button>`:''}
-          ${x.status!=='rejected'?`<button class="btn btn-danger" data-rq="${x.id}" data-st="rejected" style="padding:4px 10px;font-size:11px">拒绝</button>`:''}
-          ${x.status!=='pending'?`<button class="btn btn-ghost" data-rq="${x.id}" data-st="pending" style="padding:4px 10px;font-size:11px">恢复待处理</button>`:''}
-          <button class="btn btn-ghost" data-note="${x.id}" data-noteval="${esc(x.admin_note||'')}" data-cur="${esc(x.status)}" style="padding:4px 10px;font-size:11px">备注</button>
-          <button class="btn btn-ghost" data-del="${x.id}" style="padding:4px 10px;font-size:11px">删除</button>
-        </td></tr>`).join('');
-      tb.querySelectorAll('[data-rq]').forEach(b=>b.onclick=async()=>{
-        b.disabled=true;
-        const r2=await fetch(`/api/admin/requests/${b.dataset.rq}/status`,{method:'POST',
-          headers:{'Content-Type':'application/json'},body:JSON.stringify({status:b.dataset.st})});
-        const d2=await r2.json();
-        if(!d2.success) alert(d2.message||'操作失败');
-        loadRq();
-      });
-      tb.querySelectorAll('[data-note]').forEach(b=>b.onclick=async()=>{
-        const note=prompt('给用户看的备注（拒绝原因 / 处理说明）', b.dataset.noteval||'');
-        if(note===null) return;
-        const r2=await fetch(`/api/admin/requests/${b.dataset.note}/status`,{method:'POST',
-          headers:{'Content-Type':'application/json'},body:JSON.stringify({status:b.dataset.cur, note})});
-        const d2=await r2.json();
-        if(!d2.success) alert(d2.message||'操作失败');
-        loadRq();
-      });
-      tb.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{
-        if(!confirm('确定删除这条求片记录？')) return;
-        b.disabled=true;
-        await fetch(`/api/admin/requests/${b.dataset.del}`,{method:'DELETE'});
-        loadRq();
-      });
-    }catch(e){ tb.innerHTML='<tr><td colspan="6" class="loading">加载失败</td></tr>'; }
-  };
+(async () => {
+  const me = await window.jget('/api/me');
+  if (!me.success || !me.data) { location.replace('/login'); return; }
+  if (!me.data.is_admin) { location.replace('/'); return; }
+  const esc = window.esc;
+  let ALL = [], FLT = 'all';
+
+  const rqBadge = s => s === 'completed' ? '<span class="badge badge-on">已完成</span>'
+    : s === 'rejected' ? '<span class="badge badge-off">已拒绝</span>'
+    : '<span class="badge ms-mid">待处理</span>';
+
+  function render() {
+    document.getElementById('rq-all').textContent = ALL.length;
+    document.getElementById('rq-pend').textContent = ALL.filter(x => x.status === 'pending').length;
+    document.getElementById('rq-done').textContent = ALL.filter(x => x.status === 'completed').length;
+    document.getElementById('rq-rej').textContent = ALL.filter(x => x.status === 'rejected').length;
+
+    const rows = ALL.filter(x => FLT === 'all' || x.status === FLT);
+    const tb = document.querySelector('#rq-tbl tbody');
+    if (!rows.length) { tb.innerHTML = '<tr><td colspan="6" class="loading">暂无求片记录</td></tr>'; return; }
+    tb.innerHTML = rows.map(x => `<tr>
+      <td class="sub" style="white-space:nowrap;font-variant-numeric:tabular-nums">${new Date((x.created_at || 0) * 1000).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false })}</td>
+      <td><b>${esc(x.username || '—')}</b>${x.qq ? `<div class="sub" style="font-size:11px">QQ ${esc(String(x.qq))}</div>` : ''}${x.source === 'qq' ? '<span class="badge" style="background:var(--blue-soft);color:var(--blue);margin-top:2px">QQ群</span>' : ''}</td>
+      <td><b>${esc(x.title)}</b>${x.year ? ` <span class="sub">(${esc(x.year)})</span>` : ''}${x.note ? `<div class="sub" style="font-size:11.5px;margin-top:2px">${esc(x.note)}</div>` : ''}</td>
+      <td><span class="badge ms-unk">${esc(x.kind || '未知')}</span></td>
+      <td>${rqBadge(x.status)}${x.matched ? `<div class="sub" style="font-size:11px;margin-top:3px">→ ${esc(x.matched)}</div>` : ''}${x.admin_note ? `<div class="sub" style="font-size:11px;color:var(--warn);margin-top:2px">💬 ${esc(x.admin_note)}</div>` : ''}</td>
+      <td><div class="act-group">
+        ${x.status !== 'completed' ? `<button class="btn btn-xs btn-ghost" data-rq="${x.id}" data-st="completed">完成</button>` : ''}
+        ${x.status !== 'rejected' ? `<button class="btn btn-xs btn-danger" data-rq="${x.id}" data-st="rejected">拒绝</button>` : ''}
+        ${x.status !== 'pending' ? `<button class="btn btn-xs btn-ghost" data-rq="${x.id}" data-st="pending">恢复</button>` : ''}
+        <button class="btn btn-xs btn-ghost" data-note="${x.id}" data-noteval="${esc(x.admin_note || '')}" data-cur="${esc(x.status)}">备注</button>
+        <button class="btn btn-xs btn-ghost" data-del="${x.id}">删除</button>
+      </div></td>
+    </tr>`).join('');
+
+    tb.querySelectorAll('[data-rq]').forEach(b => b.onclick = async () => {
+      b.disabled = true;
+      const d = await (await fetch(`/api/admin/requests/${b.dataset.rq}/status`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: b.dataset.st }) })).json();
+      window.showToast(d.success ? '状态已更新' : (d.message || '失败'), d.success ? 'ok' : 'err');
+      loadRq();
+    });
+    tb.querySelectorAll('[data-note]').forEach(b => b.onclick = async () => {
+      const note = prompt('给用户看的备注（拒绝原因 / 处理说明）', b.dataset.noteval || '');
+      if (note === null) return;
+      const d = await (await fetch(`/api/admin/requests/${b.dataset.note}/status`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: b.dataset.cur, note }) })).json();
+      window.showToast(d.success ? '备注已保存' : (d.message || '失败'), d.success ? 'ok' : 'err');
+      loadRq();
+    });
+    tb.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
+      if (!confirm('确定删除这条求片记录？')) return;
+      await fetch(`/api/admin/requests/${b.dataset.del}`, { method: 'DELETE' });
+      window.showToast('已删除');
+      loadRq();
+    });
+  }
+
+  async function loadRq() {
+    try {
+      const r = await window.jget('/api/admin/requests');
+      ALL = r.data || [];
+      render();
+    } catch (e) { document.querySelector('#rq-tbl tbody').innerHTML = '<tr><td colspan="6" class="loading">加载失败</td></tr>'; }
+  }
+
+  document.querySelectorAll('#rq-filters button').forEach(btn => btn.onclick = () => {
+    FLT = btn.dataset.f;
+    document.querySelectorAll('#rq-filters button').forEach(x => x.classList.toggle('on', x === btn));
+    render();
+  });
+  document.getElementById('rq-refresh').onclick = loadRq;
   await loadRq();
-  document.getElementById('rq-refresh').onclick=loadRq;
   setInterval(loadRq, 60000);
 })();
 </script>
