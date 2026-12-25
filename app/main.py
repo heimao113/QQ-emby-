@@ -208,60 +208,76 @@ def visible_lines(lines, u):
     if can_view_all_lines(u): return lines
     return [l for l in lines if not l.get("hidden")]
 
-# ---------- 放送表(anibt 数据源, 1小时缓存) ----------
+# ---------- 放送表(anibt 数据源, 后台静默刷新 + 原子缓存防空) ----------
 _sched = {"ts": 0, "data": None}
 ANIBT_URL = "https://anibt.net/"
+_ANIBT_HEADERS = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
+    "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
+    "Referer": "https://anibt.net/",
+}
+_RE_DAY_SPLIT = re.compile(r'(?=<section id="day-\d{4}-\d{2}-\d{2}")')
+_RE_DAY_ID = re.compile(r'id="day-(\d{4}-\d{2}-\d{2})"')
+_RE_STICKER = re.compile(r'class="anibt-poster-sticker"')
+_RE_STICKER_VAL = re.compile(r'>\s*<span class="sticker[^"]*">([^<]{1,20})</span>')
+_RE_TITLE = re.compile(r'<h3 class="anibt-poster-title[^"]*"[^>]*>\s*([^<]+?)\s*</h3>')
+_RE_TITLE_ALT = re.compile(r'<h3[^>]*title="([^"]+)"')
+_RE_HREF = re.compile(r'anibt-poster-title-link"\s+href="(/anime/\d+)"')
+_RE_EP = re.compile(r'anibt-poster-episode-long">第(\d+)集')
+_RE_SUB = re.compile(r'anibt-poster-subtitle"><span[^>]*>([^<]+)</span>')
+_RE_IMG = re.compile(r'<img[^>]+(?:data-src|src)="([^"]+)"')
 
 def scrape_schedule() -> dict:
     last_err = None
     for attempt in range(3):
         try:
-            r = httpx.get(ANIBT_URL, timeout=20, headers={"User-Agent": "Mozilla/5.0"}, follow_redirects=True)
+            r = httpx.get(ANIBT_URL, timeout=20, headers=_ANIBT_HEADERS, follow_redirects=True)
             r.raise_for_status()
-            if len(r.text) < 50000:
+            if len(r.text) < 30000:
                 raise RuntimeError(f"页面过短({len(r.text)}b)，疑似反爬拦截")
-            return parse_anibt_schedule(r.text)
+            parsed = parse_anibt_schedule(r.text)
+            if not parsed.get("week"):
+                raise RuntimeError("anibt 解析结果为空，保留旧缓存")
+            return parsed
         except Exception as e:
             last_err = e
-            time.sleep(2)
+            time.sleep(1.5 * (attempt + 1))
     raise RuntimeError(f"anibt 抓取失败(3次): {last_err}")
+
 def parse_anibt_schedule(raw: str) -> dict:
     import html as _html
-    # 页面按天分 section：<section id="day-YYYY-MM-DD" data-day-key=...>，
-    # 今天带时间轴 pin，其余天只有 dayhead；海报卡 sticker 可能是时间或"待公布"
     week = []
-    parts = re.split(r'(?=<section id="day-\d{4}-\d{2}-\d{2}")', raw)
+    parts = _RE_DAY_SPLIT.split(raw)
     for part in parts[1:]:
-        dm = re.search(r'id="day-(\d{4}-\d{2}-\d{2})"', part)
+        dm = _RE_DAY_ID.search(part)
         if not dm: continue
         shows = []
-        for m in re.finditer(r'class="anibt-poster-sticker"', part):
-            sm = re.match(r'>\s*<span class="sticker[^"]*">([^<]{1,20})</span>', part[m.end():m.end()+150])
+        for m in _RE_STICKER.finditer(part):
+            sm = _RE_STICKER_VAL.match(part[m.end():m.end()+160])
             sticker = sm.group(1).strip() if sm else ""
             seg = part[m.end():m.end()+4000]
-            mt = re.search(r'<h3 class="anibt-poster-title[^"]*"[^>]*>\s*([^<]+?)\s*</h3>', seg)
-            if not mt: mt = re.search(r'<h3[^>]*title="([^"]+)"', seg)
-            href = re.search(r'anibt-poster-title-link"\s+href="(/anime/\d+)"', seg)
-            ep = re.search(r'anibt-poster-episode-long">第(\d+)集', seg)
-            sub = re.search(r'anibt-poster-subtitle"><span[^>]*>([^<]+)</span>', seg)
-            before = part[max(0, m.start()-1800):m.start()]
-            imgs = re.findall(r'<img[^>]+src="([^"]+)"', before)
+            mt = _RE_TITLE.search(seg) or _RE_TITLE_ALT.search(seg)
             if not mt: continue
+            href = _RE_HREF.search(seg)
+            ep = _RE_EP.search(seg)
+            sub = _RE_SUB.search(seg)
+            before = part[max(0, m.start()-1800):m.start()]
+            imgs = _RE_IMG.findall(before)
             shows.append({"time": sticker if re.match(r'\d{2}:\d{2}$', sticker) else None,
-                          "title": _html.unescape(mt.group(1)).strip(), "subtitle": _html.unescape(sub.group(1)).strip() if sub else "",
+                          "title": _html.unescape(mt.group(1)).strip(),
+                          "subtitle": _html.unescape(sub.group(1)).strip() if sub else "",
                           "cover": imgs[-1] if imgs else "",
                           "url": "https://anibt.net" + href.group(1) if href else "",
                           "episode": int(ep.group(1)) if ep else None})
         if shows:
-            # 同番去重：同一标题只保留最早时段（无时间的排最后）
             seen, dedup = set(), []
             for s in sorted(shows, key=lambda x: (x["time"] or "99:99")):
                 key = re.sub(r"\s+", "", s["title"])
                 if key in seen: continue
                 seen.add(key)
                 dedup.append(s)
-            shows = dedup
-            week.append({"date": dm.group(1), "count": len(shows), "shows": shows})
+            week.append({"date": dm.group(1), "count": len(dedup), "shows": dedup})
     week.sort(key=lambda d: d["date"])
     return {"week": week, "fetched_at": now()}
 
@@ -271,10 +287,16 @@ _sched_lock = threading.Lock()
 def _refresh_schedule():
     with _sched_lock:
         try:
-            _sched["data"] = scrape_schedule()
-            _sched["ts"] = now()
-            try: SCHED_FILE.write_text(json.dumps(_sched["data"], ensure_ascii=False), encoding="utf-8")
-            except Exception: pass
+            fresh = scrape_schedule()
+            if fresh and fresh.get("week"):
+                _sched["data"] = fresh
+                _sched["ts"] = now()
+                try:
+                    tmp = SCHED_FILE.with_suffix(".tmp")
+                    tmp.write_text(json.dumps(fresh, ensure_ascii=False), encoding="utf-8")
+                    os.replace(tmp, SCHED_FILE)
+                except Exception:
+                    pass
         except Exception:
             pass  # 保留旧数据，下次到期再试
 
